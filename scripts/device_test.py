@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -81,7 +82,9 @@ def probe(pkg, crash=False, attempts=3):
     """Starts the probe activity in `pkg` and returns its JSON report."""
     for _ in range(attempts):
         adb("logcat", "-c")
-        args = ["shell", "am", "start", "-W", "-S", "-n", f"{pkg}/{ACTIVITY}"]
+        nonce = uuid.uuid4().hex
+        args = ["shell", "am", "start", "-W", "-S", "-n", f"{pkg}/{ACTIVITY}",
+                "--es", "nonce", nonce]
         if crash:
             args += ["--ez", "crash", "true"]
         adb(*args, check=False)
@@ -90,7 +93,7 @@ def probe(pkg, crash=False, attempts=3):
             for line in adb("logcat", "-d", "-s", "ROTHY_PROBE:I").splitlines():
                 if "ROTHY_PROBE" in line and "{" in line:
                     data = json.loads(line[line.index("{"):])
-                    if data.get("pkg") == pkg:
+                    if data.get("pkg") == pkg and data.get("nonce") == nonce:
                         return data
             time.sleep(1)
     raise RuntimeError(f"no probe report from {pkg}")
@@ -157,7 +160,10 @@ def test_probe(work, key):
     expect("clone 2 screens use French resources", c2["resLanguage"], "fr-FR")
     record("original keeps the phone's time zone", orig["timeZone"] != "Asia/Tokyo",
            orig["timeZone"])
-    expect("safe clone sees the real Android ID", c3["androidId"], orig["androidId"])
+    # (Android ID can't be compared: since Android 8 it depends on the
+    # signing key, so every clone has its own even without spoofing.)
+    record("safe clone does not spoof the Android ID", c3["androidId"] != SPOOF_ID,
+           c3["androidId"])
     expect("safe clone sees the real model", c3["model"], orig["model"])
     expect("safe clone provider points at the safe clone",
            c3["providerStatic"], PROBE + ".clone3")

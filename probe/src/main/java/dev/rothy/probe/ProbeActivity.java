@@ -52,6 +52,8 @@ public class ProbeActivity extends Activity {
             r.put("providerResource",
                     owner("content://" + getString(R.string.res_authority) + "/ping"));
 
+            // Echoed back so the test never matches a report from an earlier launch.
+            r.put("nonce", getIntent().getStringExtra("nonce"));
             r.put("language", Locale.getDefault().toLanguageTag());
             r.put("resLanguage",
                     getResources().getConfiguration().getLocales().get(0).toLanguageTag());
