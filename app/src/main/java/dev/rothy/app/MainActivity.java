@@ -36,6 +36,10 @@ public class MainActivity extends Activity {
     static final Pattern CLONE_PKG = Pattern.compile("(.+)\\.clone(\\d+)");
 
     private static final int MENU_CRASHES = 1;
+    private static final int MENU_BACKUP = 2;
+    private static final int MENU_RESTORE = 3;
+
+    private BackupHelper backup;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -66,6 +70,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
+        backup = new BackupHelper(this);
         search = findViewById(R.id.search);
         showSystem = findViewById(R.id.show_system);
         loading = findViewById(R.id.loading);
@@ -100,6 +105,8 @@ public class MainActivity extends Activity {
     @Override
     public boolean onCreateOptionsMenu(android.view.Menu menu) {
         menu.add(0, MENU_CRASHES, 0, R.string.crash_reports);
+        menu.add(0, MENU_BACKUP, 1, R.string.backup_menu);
+        menu.add(0, MENU_RESTORE, 2, R.string.restore_menu);
         return true;
     }
 
@@ -116,8 +123,21 @@ public class MainActivity extends Activity {
         if (item.getItemId() == MENU_CRASHES) {
             startActivity(new Intent(this, CrashesActivity.class));
             return true;
+        } else if (item.getItemId() == MENU_BACKUP) {
+            backup.startBackup();
+            return true;
+        } else if (item.getItemId() == MENU_RESTORE) {
+            backup.startRestore();
+            return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (!backup.onActivityResult(requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data);
+        }
     }
 
     @Override

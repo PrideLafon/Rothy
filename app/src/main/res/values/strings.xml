@@ -29,4 +29,21 @@
     <string name="copy">Copy</string>
     <string name="copied">Copied</string>
     <string name="crash_reporter">Send crash reports to Rothy</string>
+    <string name="backup_menu">Back up key &amp; identities</string>
+    <string name="restore_menu">Restore backup</string>
+    <string name="backup_title">Back up</string>
+    <string name="backup_message">Saves your signing key and every clone\'s identity in one encrypted file. Keep it somewhere safe, like Google Drive. Without it, clones can\'t be updated if Rothy is uninstalled.</string>
+    <string name="backup_nothing">Nothing to back up yet. Make a clone first.</string>
+    <string name="password">Password (at least 8 characters)</string>
+    <string name="password_again">Password again</string>
+    <string name="password_short">The password needs at least 8 characters.</string>
+    <string name="password_mismatch">The passwords don\'t match.</string>
+    <string name="next">Next</string>
+    <string name="backup_done">Backup saved (signing key + %d identities)</string>
+    <string name="backup_failed">Backup failed: %s</string>
+    <string name="restore">Restore</string>
+    <string name="restore_title">Backup password</string>
+    <string name="restore_replace_title">Replace signing key?</string>
+    <string name="restore_replace_message">This backup has a different signing key from the one Rothy is using now. Clones made with the current key can\'t be updated after this. Clones made with the backup\'s key can.</string>
+    <string name="restore_done">Restored: signing key + %d identities</string>
 </resources>

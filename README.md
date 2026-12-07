@@ -65,6 +65,10 @@ multidex and native libraries.
 Cloning happens on the device, with no PC needed. There's also a command-line tool
 for PCs, CI or Termux.
 
+### 🩺 Crash reports and backups
+Clone crashes land in Rothy with a one-tap GitHub report. Back up the signing
+key and identities as one encrypted file.
+
 ### 🔍 Open and inspectable
 About 3,000 lines of Java, with tests that **execute** the patched bytecode.
 No telemetry, no network access.
@@ -114,6 +118,7 @@ rothy clone <base.apk> [split.apk...] [options]
   -l, --label TEXT       launcher name (number appended with --count)
   --random-identity      random Android ID, serial, MACs, ad ID, device model
   --reset-identity       ignore the saved identity
+  --no-crash-reporter    don't add the crash catcher
   --android-id HEX|random
   --device PRESET        pixel8, galaxy-s24, tecno-camon20, ... (rothy presets)
   --model / --manufacturer / --brand / --fingerprint TEXT
@@ -201,7 +206,19 @@ built from this repository by
 <summary><b>I uninstalled Rothy and now can't update my clones</b></summary>
 Clones are signed with a key that lives inside Rothy. If Rothy is uninstalled
 the key is gone, and Android only accepts updates signed with the same key.
-Key backup and export is on the roadmap.
+Back up before that happens: <b>⋮ → Back up key &amp; identities</b> saves the
+key and every clone's identity in one password-encrypted file (AES-256-GCM).
+Restore it in a fresh Rothy install and your clones update as before. Without a
+backup, uninstall the old clones and make new ones.
+</details>
+
+<details>
+<summary><b>A clone keeps crashing. What do I do?</b></summary>
+Clones carry a small crash catcher. When one crashes, the stack trace shows up
+in Rothy under <b>⋮ → Crash reports</b>, with a button that opens a ready-filled
+GitHub issue. Nothing is sent anywhere unless you tap it. Some apps refuse to
+run when re-signed (banking apps, some games and social apps check their
+signature); Rothy does not bypass those checks.
 </details>
 
 ## 🗺️ Roadmap
@@ -210,7 +227,9 @@ Key backup and export is on the roadmap.
 - [x] Per-clone identity: Android ID, Build, serial, MACs, ad ID, location
 - [x] Android app with on-device cloning and installs
 - [x] Command-line tool and CI
-- [ ] Export / import the signing key and identities
+- [x] Emulator device tests on Android 10 and 14
+- [x] Crash reports from clones
+- [x] Encrypted backup of the signing key and identities
 - [ ] Coloured badge on clone icons
 - [ ] Install through Shizuku (no confirmation dialogs)
 - [ ] Per-clone storage redirection for shared-storage folders

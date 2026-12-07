@@ -47,7 +47,6 @@ public class CloneActivity extends Activity {
     static final String EXTRA_PACKAGE = "package";
     static final String EXTRA_NUMBER = "number";
     private static final String ACTION_INSTALL_STATUS = "dev.rothy.cloner.INSTALL_STATUS";
-    private static final char[] KEY_PASSWORD = "rothy".toCharArray();
     /** Spinner positions before and after the presets. */
     private static final int PRESET_RANDOM = 0;
 
@@ -247,7 +246,7 @@ public class CloneActivity extends Activity {
     }
 
     private File identityFile(String pkg) {
-        return new File(new File(getFilesDir(), "identities"), pkg + ".properties");
+        return new File(Storage.identities(this), pkg + ".properties");
     }
 
     private SpoofConfig loadIdentity(String pkg) {
@@ -324,7 +323,7 @@ public class CloneActivity extends Activity {
         req.crashReporter = reportCrashes;
         req.threads = 2; // keep memory use reasonable on phones
         append("Signing key...");
-        req.key = SigningKey.loadOrCreate(new File(getFilesDir(), "clones.p12"), KEY_PASSWORD);
+        req.key = SigningKey.loadOrCreate(Storage.keystore(this), Storage.KEY_PASSWORD);
 
         long start = System.currentTimeMillis();
         ApkCloner.Result r = new ApkCloner(this::append).clone(req);
