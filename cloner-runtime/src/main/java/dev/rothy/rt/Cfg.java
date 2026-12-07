@@ -32,6 +32,12 @@ public final class Cfg {
     public static boolean LOCATION;
     public static double LATITUDE;
     public static double LONGITUDE;
+    /** Language tag such as {@code fr-FR}, or null. */
+    public static String LANGUAGE;
+    /** Time zone ID such as {@code Europe/Paris}, or null. */
+    public static String TIME_ZONE;
+    /** Whether {@link CrashCatcher} reports crashes. */
+    public static boolean CRASH_REPORTS;
     /** Renamed provider authorities, one {@code old=new} per line. */
     public static String AUTHORITIES;
 

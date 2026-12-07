@@ -10,6 +10,8 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.util.Log;
 import android.widget.TextView;
+import java.util.Locale;
+import java.util.TimeZone;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -49,6 +51,11 @@ public class ProbeActivity extends Activity {
             // Authority from a string resource, shared with the manifest.
             r.put("providerResource",
                     owner("content://" + getString(R.string.res_authority) + "/ping"));
+
+            r.put("language", Locale.getDefault().toLanguageTag());
+            r.put("resLanguage",
+                    getResources().getConfiguration().getLocales().get(0).toLanguageTag());
+            r.put("timeZone", TimeZone.getDefault().getID());
 
             SharedPreferences prefs = getSharedPreferences("probe", MODE_PRIVATE);
             int launches = prefs.getInt("launches", 0) + 1;

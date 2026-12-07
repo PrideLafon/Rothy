@@ -196,7 +196,8 @@ public final class ApkCloner {
         File signed = new File(req.outputDir, outName);
         try (ZipFile zip = new ZipFile(apk)) {
             ManifestPatcher.Result mr = ManifestPatcher.patch(readManifest(zip),
-                    req.newPackage, req.label, isBase, req.crashReporter);
+                    req.newPackage, req.label, isBase,
+                    req.crashReporter || req.spoof.needsStartup());
             renames.putAll(mr.renames);
             authorityResources.addAll(mr.authorityResources);
             authorities.putAll(mr.authorities);
@@ -211,6 +212,7 @@ public final class ApkCloner {
             if (isBase && needsRuntime(req)) {
                 int next = nextDexIndex(zip);
                 Map<String, Object> cfg = cfgValues(req.spoof);
+                cfg.put("CRASH_REPORTS", req.crashReporter);
                 cfg.put("AUTHORITIES", hookGroups(req).contains(Hook.Group.NAMES)
                         ? authorityTable() : null);
                 replaced.put("classes" + next + ".dex", RuntimeDex.build(cfg));
@@ -343,7 +345,7 @@ public final class ApkCloner {
     }
 
     private boolean needsRuntime(Request req) {
-        return req.crashReporter || !hookGroups(req).isEmpty();
+        return req.crashReporter || !hookGroups(req).isEmpty() || req.spoof.needsStartup();
     }
 
     private String authorityTable() {
@@ -365,6 +367,7 @@ public final class ApkCloner {
                 throw new IllegalStateException(e);
             }
         }
+        m.put("CRASH_REPORTS", Boolean.FALSE);
         m.put("AUTHORITIES", null);
         return m;
     }

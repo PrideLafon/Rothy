@@ -34,13 +34,46 @@ public final class SpoofConfig {
     public String btMac;
     public String btName;
     public String adId;
+    /** Language tag, e.g. {@code fr-FR}; null keeps the phone's language. */
+    public String language;
+    /** Time zone ID, e.g. {@code Europe/Paris}; null keeps the phone's. */
+    public String timeZone;
     public boolean location;
     public double latitude;
     public double longitude;
 
     /** True if nothing is spoofed. */
     public boolean isEmpty() {
-        return groups().isEmpty();
+        return groups().isEmpty() && !needsStartup();
+    }
+
+    /** True if the clone sets its language or time zone at startup. */
+    public boolean needsStartup() {
+        return language != null || timeZone != null;
+    }
+
+    /**
+     * Checks a language tag such as {@code fr} or {@code pt-BR}.
+     *
+     * @return the tag in canonical form
+     */
+    public static String checkLanguage(String tag) {
+        String t = Locale.forLanguageTag(tag.trim().replace('_', '-')).toLanguageTag();
+        if (t.equals("und") || !t.matches("[a-z]{2,3}(-[A-Za-z0-9]{2,8})*")) {
+            throw new IllegalArgumentException("not a language tag: " + tag
+                    + " (try fr, en-GB or pt-BR)");
+        }
+        return t;
+    }
+
+    /** Checks a time zone ID such as {@code Europe/Paris}. */
+    public static String checkTimeZone(String id) {
+        String z = id.trim();
+        if (!java.util.Arrays.asList(java.util.TimeZone.getAvailableIDs()).contains(z)) {
+            throw new IllegalArgumentException("unknown time zone: " + id
+                    + " (try Europe/Paris or America/New_York)");
+        }
+        return z;
     }
 
     /** Hook groups needed for the values that are set. */

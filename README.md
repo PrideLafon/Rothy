@@ -47,8 +47,8 @@ one has separate storage, logins and notifications.
 
 ### 🎭 A new identity per clone
 Android ID · device model and fingerprint · serial · Wi-Fi and Bluetooth MAC
-· device name · advertising ID · GPS location. Pick values or let Rothy roll
-random ones.
+· device name · advertising ID · GPS location · language · time zone. Pick
+values or let Rothy roll random ones.
 
 ### 🧠 Remembers who each clone is
 Identities are saved. Re-clone after the original updates and the clone keeps
@@ -128,6 +128,8 @@ rothy clone <base.apk> [split.apk...] [options]
   --bt-mac MAC|random    --bt-name NAME    --device-name NAME
   --ad-id UUID|random
   --location LAT,LNG
+  --language TAG         app language: fr, en-GB, pt-BR, ...
+  --time-zone ID         Europe/Paris, America/New_York, ...
 rothy info <app.apk>      what a clone would change
 rothy presets             list device presets
 ```
@@ -235,6 +237,7 @@ signature); Rothy does not bypass those checks.
 - [x] Encrypted backup of the signing key and identities
 - [x] Provider names the app builds while it runs are renamed too
 - [x] Safe clone mode for troubleshooting
+- [x] Language and time zone per clone
 - [ ] Coloured badge on clone icons
 - [ ] Install through Shizuku (no confirmation dialogs)
 - [ ] Per-clone storage redirection for shared-storage folders

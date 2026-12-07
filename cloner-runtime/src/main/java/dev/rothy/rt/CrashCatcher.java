@@ -21,6 +21,9 @@ import java.util.Locale;
  * the handler is in place from the very start. The report stays on the
  * phone: it is handed to Rothy (which shows it to the user) and written to
  * logcat. After reporting, the app's previous handler runs as usual.
+ *
+ * <p>It is also where a clone's language and time zone are set (see
+ * {@link Startup}), since it runs first.
  */
 public final class CrashCatcher extends ContentProvider {
     /** Authority of the provider in the Rothy app that receives reports. */
@@ -32,6 +35,9 @@ public final class CrashCatcher extends ContentProvider {
     public boolean onCreate() {
         Context ctx = getContext();
         if (ctx != null) {
+            Startup.apply(ctx);
+        }
+        if (ctx != null && Cfg.CRASH_REPORTS) {
             Thread.UncaughtExceptionHandler previous =
                     Thread.getDefaultUncaughtExceptionHandler();
             Thread.setDefaultUncaughtExceptionHandler(new Handler(ctx, previous));

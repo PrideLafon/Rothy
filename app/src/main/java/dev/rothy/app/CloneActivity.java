@@ -67,6 +67,8 @@ public class CloneActivity extends Activity {
     private CheckBox resetIdentity;
     private Switch crashReporter;
     private Switch safeClone;
+    private EditText language;
+    private EditText timeZone;
     private Button cloneButton;
     private ProgressBar progress;
     private TextView log;
@@ -103,6 +105,8 @@ public class CloneActivity extends Activity {
         resetIdentity = findViewById(R.id.reset_identity);
         crashReporter = findViewById(R.id.crash_reporter);
         safeClone = findViewById(R.id.safe_clone);
+        language = findViewById(R.id.language);
+        timeZone = findViewById(R.id.time_zone);
         safeClone.setOnCheckedChangeListener((b, on) -> findViewById(R.id.identity_block)
                 .setVisibility(on ? View.GONE : View.VISIBLE));
         cloneButton = findViewById(R.id.clone);
@@ -199,6 +203,8 @@ public class CloneActivity extends Activity {
                 }
             }
         }
+        language.setText(saved != null && saved.language != null ? saved.language : "");
+        timeZone.setText(saved != null && saved.timeZone != null ? saved.timeZone : "");
         fakeLocation.setChecked(saved != null && saved.location);
         if (saved != null && saved.location) {
             lat.setText(String.valueOf(saved.latitude));
@@ -246,6 +252,10 @@ public class CloneActivity extends Activity {
                 throw new IllegalArgumentException("Location out of range");
             }
         }
+        String lang = language.getText().toString().trim();
+        cfg.language = lang.isEmpty() ? null : SpoofConfig.checkLanguage(lang);
+        String tz = timeZone.getText().toString().trim();
+        cfg.timeZone = tz.isEmpty() ? null : SpoofConfig.checkTimeZone(tz);
         return cfg;
     }
 

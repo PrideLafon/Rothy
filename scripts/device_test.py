@@ -110,7 +110,8 @@ def test_probe(work, key):
           "--location", f"{LAT},{LNG}")
     r = install(os.path.join(out, PROBE + ".clone1.apk"))
     record("clone 1 installs next to the original", "Success" in r, r.strip()[-200:])
-    clone([PROBE_APK], out, "-n", "2", "--keystore", key, "--random-identity")
+    clone([PROBE_APK], out, "-n", "2", "--keystore", key, "--random-identity",
+          "--language", "fr-FR", "--time-zone", "Asia/Tokyo")
     r = install(os.path.join(out, PROBE + ".clone2.apk"))
     record("clone 2 installs next to both", "Success" in r, r.strip()[-200:])
 
@@ -148,6 +149,14 @@ def test_probe(work, key):
     record("clone 2 has a different Android ID from clone 1",
            c2["androidId"] not in (SPOOF_ID, orig["androidId"]), c2["androidId"])
     expect("clone 2 provider points at clone 2", c2["providerStatic"], PROBE + ".clone2")
+    # Android 13+ applies the per-app language asynchronously on first start,
+    # so read it again after a restart.
+    c2 = probe(PROBE + ".clone2")
+    expect("clone 2 runs in its own time zone", c2["timeZone"], "Asia/Tokyo")
+    expect("clone 2 Java locale is French", c2["language"], "fr-FR")
+    expect("clone 2 screens use French resources", c2["resLanguage"], "fr-FR")
+    record("original keeps the phone's time zone", orig["timeZone"] != "Asia/Tokyo",
+           orig["timeZone"])
     expect("safe clone sees the real Android ID", c3["androidId"], orig["androidId"])
     expect("safe clone sees the real model", c3["model"], orig["model"])
     expect("safe clone provider points at the safe clone",

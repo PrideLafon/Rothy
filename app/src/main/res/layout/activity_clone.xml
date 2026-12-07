@@ -160,6 +160,28 @@
                     android:inputType="numberDecimal|numberSigned" />
             </LinearLayout>
 
+            <TextView
+                style="@style/Label"
+                android:text="@string/language" />
+
+            <EditText
+                android:id="@+id/language"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/language_hint"
+                android:inputType="text" />
+
+            <TextView
+                style="@style/Label"
+                android:text="@string/time_zone" />
+
+            <EditText
+                android:id="@+id/time_zone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/time_zone_hint"
+                android:inputType="text" />
+
             <CheckBox
                 android:id="@+id/reset_identity"
                 android:layout_width="wrap_content"

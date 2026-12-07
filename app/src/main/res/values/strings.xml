@@ -48,4 +48,8 @@
     <string name="restore_done">Restored: signing key + %d identities</string>
     <string name="safe_clone">Safe clone</string>
     <string name="safe_clone_help">Fewest changes: no fake identity and no extra code changes. If an app crashes as a normal clone but works as a safe clone, the cause is spoofing. Please report that.</string>
+    <string name="language">Language</string>
+    <string name="language_hint">Phone\'s language (or fr, en-GB, pt-BR…)</string>
+    <string name="time_zone">Time zone</string>
+    <string name="time_zone_hint">Phone\'s time zone (or Europe/Paris…)</string>
 </resources>

@@ -266,6 +266,8 @@ public final class Main {
                     case "--wifi-bssid": s.wifiBssid = Identity.checkMac(v); break;
                     case "--bt-name": s.btName = v; break;
                     case "--device-name": s.deviceName = v; break;
+                    case "--language": s.language = SpoofConfig.checkLanguage(v); break;
+                    case "--time-zone": s.timeZone = SpoofConfig.checkTimeZone(v); break;
                     case "--model": s.model = v; break;
                     case "--manufacturer": s.manufacturer = v; break;
                     case "--brand": s.brand = v; break;
@@ -361,6 +363,8 @@ public final class Main {
             "  --random-identity      fill everything not given with random values",
             "                         (Android ID, serial, MACs, ad ID, device model)",
             "  --reset-identity       ignore the saved identity",
+            "  --language TAG         app language, e.g. fr, en-GB, pt-BR",
+            "  --time-zone ID         time zone, e.g. Europe/Paris",
             "  --safe                 fewest changes: no spoofing, no runtime renaming",
             "                         (use it to check whether spoofing breaks an app)",
             "  --android-id HEX|random",

@@ -116,6 +116,14 @@ as dex, with the clone's values as `static final` constants. There is no
 file I/O and no `Context` at runtime. A `null` value means "pass the real
 value through", so behaviour is unchanged for anything not spoofed.
 
+A small content provider (`dev.rothy.rt.CrashCatcher`) is added as the
+first provider of the clone. Android creates providers before the app's own
+code runs, so it is where the crash handler is installed and where a
+clone's time zone (`TimeZone.setDefault`) and language are set. On Android
+13+ the language goes through `LocaleManager.setApplicationLocales`, the
+same per-app setting the system offers. On older versions each activity's
+resources are switched as it is created.
+
 The runtime is added as the next `classesN.dex` and picked up by Android's
 native multidex.
 

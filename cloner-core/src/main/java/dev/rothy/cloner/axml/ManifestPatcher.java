@@ -269,7 +269,7 @@ public final class ManifestPatcher {
         Element queries = doc.insertChild(root, "queries");
         Element pkg = doc.insertChild(queries, "package");
         doc.addAndroidString(pkg, ATTR_NAME, "name", ROTHY_PACKAGE);
-        log.add("added crash reporter");
+        log.add("added Rothy startup provider (crash reports, language, time zone)");
     }
 
     private static Attribute packageAttr(AxmlDocument doc, Element root) {
