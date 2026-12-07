@@ -51,8 +51,9 @@ Android ID · device model and fingerprint · serial · Wi-Fi and Bluetooth MAC
 values or let Rothy roll random ones.
 
 ### 🧠 Remembers who each clone is
-Identities are saved. Re-clone after the original updates and the clone keeps
-its data **and** keeps looking like the same phone.
+Identities are saved. **My clones** shows every clone and flags the ones whose
+original app has updated; **Update all** rebuilds them, keeping their data
+**and** making them look like the same phone.
 
 </td>
 <td width="50%" valign="top">
@@ -238,6 +239,7 @@ signature); Rothy does not bypass those checks.
 - [x] Provider names the app builds while it runs are renamed too
 - [x] Safe clone mode for troubleshooting
 - [x] Language and time zone per clone
+- [x] Clone manager with "Update all"
 - [ ] Coloured badge on clone icons
 - [ ] Install through Shizuku (no confirmation dialogs)
 - [ ] Per-clone storage redirection for shared-storage folders

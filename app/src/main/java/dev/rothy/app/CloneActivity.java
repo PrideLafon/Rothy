@@ -46,6 +46,8 @@ import java.util.concurrent.Executors;
 public class CloneActivity extends Activity {
     static final String EXTRA_PACKAGE = "package";
     static final String EXTRA_NUMBER = "number";
+    /** Start cloning right away and close once installed (used by "Update all"). */
+    static final String EXTRA_AUTO = "auto";
     private static final String ACTION_INSTALL_STATUS = "dev.rothy.cloner.INSTALL_STATUS";
     /** Spinner positions before and after the presets. */
     private static final int PRESET_RANDOM = 0;
@@ -143,6 +145,9 @@ public class CloneActivity extends Activity {
         int n = getIntent().getIntExtra(EXTRA_NUMBER, firstFreeNumber());
         number.setText(String.valueOf(n));
         cloneButton.setOnClickListener(v -> startClone());
+        if (getIntent().getBooleanExtra(EXTRA_AUTO, false) && state == null) {
+            main.post(this::startClone);
+        }
     }
 
     @Override
@@ -193,6 +198,13 @@ public class CloneActivity extends Activity {
         }
         autoLabel = newAuto;
 
+        Properties settings = Storage.loadClone(this, pkg);
+        String savedLabel = settings.getProperty("label");
+        if (exists && savedLabel != null && label.getText().toString().equals(newAuto)) {
+            label.setText(savedLabel);
+            autoLabel = savedLabel;
+        }
+        safeClone.setChecked(Boolean.parseBoolean(settings.getProperty("safe")));
         SpoofConfig saved = loadIdentity(pkg);
         androidId.setText(saved != null && saved.androidId != null ? saved.androidId : "");
         preset.setSelection(PRESET_RANDOM);
@@ -259,33 +271,10 @@ public class CloneActivity extends Activity {
         return cfg;
     }
 
-    private File identityFile(String pkg) {
-        return new File(Storage.identities(this), pkg + ".properties");
-    }
 
     private SpoofConfig loadIdentity(String pkg) {
-        File f = identityFile(pkg);
-        if (!f.isFile()) {
-            return null;
-        }
-        Properties p = new Properties();
-        try (InputStream in = new FileInputStream(f)) {
-            p.load(in);
-            return SpoofConfig.fromProperties(p);
-        } catch (IOException e) {
-            return null;
-        }
-    }
-
-    private void saveIdentity(String pkg, SpoofConfig cfg) throws IOException {
-        File f = identityFile(pkg);
-        File dir = f.getParentFile();
-        if (!dir.isDirectory() && !dir.mkdirs()) {
-            throw new IOException("Cannot create " + dir);
-        }
-        try (OutputStream out = new FileOutputStream(f)) {
-            cfg.toProperties().store(out, "Identity of " + pkg);
-        }
+        Properties p = Storage.loadClone(this, pkg);
+        return p.isEmpty() ? null : SpoofConfig.fromProperties(p);
     }
 
     // ---- cloning ------------------------------------------------------------------
@@ -343,9 +332,15 @@ public class CloneActivity extends Activity {
 
         long start = System.currentTimeMillis();
         ApkCloner.Result r = new ApkCloner(this::append).clone(req);
-        if (!cfg.isEmpty()) {
-            saveIdentity(pkg, cfg);
+        // Saved even for a safe clone, so an update rebuilds it the same way.
+        Properties settings = safe ? new Properties() : cfg.toProperties();
+        if (safe) {
+            settings.setProperty("safe", "true");
         }
+        if (cloneLabel != null) {
+            settings.setProperty("label", cloneLabel);
+        }
+        Storage.saveClone(this, pkg, settings);
         append(String.format(java.util.Locale.ROOT, "Built in %.1f s",
                 (System.currentTimeMillis() - start) / 1000.0));
         for (Map.Entry<String, Integer> e : r.codeChanges.entrySet()) {
@@ -410,6 +405,11 @@ public class CloneActivity extends Activity {
             case PackageInstaller.STATUS_SUCCESS:
                 append("Installed! Find it on your home screen.");
                 Toast.makeText(this, R.string.installed, Toast.LENGTH_SHORT).show();
+                if (getIntent().getBooleanExtra(EXTRA_AUTO, false)) {
+                    setResult(RESULT_OK);
+                    finish();
+                    return;
+                }
                 onNumberChanged();
                 break;
             default:

@@ -188,6 +188,8 @@ def test_crash_report(work, key):
     adb("uninstall", ROTHY, check=False)
     r = install(ROTHY_APK)
     record("Rothy app installs", "Success" in r, r.strip()[-200:])
+    problem = launch_and_watch(ROTHY, seconds=8)
+    record("Rothy opens and lists apps without crashing", problem is None, problem or "")
     adb("shell", "run-as", ROTHY, "rm", "-rf", "files/crashes", check=False)
     pkg = PROBE + ".clone1"
     try:

@@ -52,4 +52,19 @@
     <string name="language_hint">Phone\'s language (or fr, en-GB, pt-BR…)</string>
     <string name="time_zone">Time zone</string>
     <string name="time_zone_hint">Phone\'s time zone (or Europe/Paris…)</string>
+    <string name="my_clones">My clones</string>
+    <string name="no_clones">No clones yet. Pick an app on the main screen to make one.</string>
+    <string name="update_all">Update all (%d)</string>
+    <string name="update_all_stopped">Update all stopped.</string>
+    <string name="updating">Updating %s…</string>
+    <string name="update_badge">UPDATE</string>
+    <string name="update_now">Update now</string>
+    <string name="rebuild">Rebuild</string>
+    <string name="open">Open</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="clone_of">Clone %1$d of %2$s · v%3$s</string>
+    <string name="original_gone">Original app %s is not installed</string>
+    <string name="identity_safe">Safe clone (real identity)</string>
+    <string name="identity_unknown">Real identity</string>
+    <string name="identity_real_device">Real device</string>
 </resources>

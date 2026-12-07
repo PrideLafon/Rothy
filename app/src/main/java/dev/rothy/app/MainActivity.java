@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
     private static final int MENU_CRASHES = 1;
     private static final int MENU_BACKUP = 2;
     private static final int MENU_RESTORE = 3;
+    private static final int MENU_CLONES = 4;
 
     private BackupHelper backup;
 
@@ -104,6 +105,8 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean onCreateOptionsMenu(android.view.Menu menu) {
+        menu.add(0, MENU_CLONES, 0, R.string.my_clones)
+                .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM);
         menu.add(0, MENU_CRASHES, 0, R.string.crash_reports);
         menu.add(0, MENU_BACKUP, 1, R.string.backup_menu);
         menu.add(0, MENU_RESTORE, 2, R.string.restore_menu);
@@ -120,7 +123,10 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean onOptionsItemSelected(android.view.MenuItem item) {
-        if (item.getItemId() == MENU_CRASHES) {
+        if (item.getItemId() == MENU_CLONES) {
+            startActivity(new Intent(this, ClonesActivity.class));
+            return true;
+        } else if (item.getItemId() == MENU_CRASHES) {
             startActivity(new Intent(this, CrashesActivity.class));
             return true;
         } else if (item.getItemId() == MENU_BACKUP) {
