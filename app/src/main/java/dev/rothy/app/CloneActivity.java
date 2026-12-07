@@ -69,6 +69,7 @@ public class CloneActivity extends Activity {
     private CheckBox resetIdentity;
     private Switch crashReporter;
     private Switch safeClone;
+    private Switch colorIcon;
     private EditText language;
     private EditText timeZone;
     private Button cloneButton;
@@ -107,6 +108,7 @@ public class CloneActivity extends Activity {
         resetIdentity = findViewById(R.id.reset_identity);
         crashReporter = findViewById(R.id.crash_reporter);
         safeClone = findViewById(R.id.safe_clone);
+        colorIcon = findViewById(R.id.color_icon);
         language = findViewById(R.id.language);
         timeZone = findViewById(R.id.time_zone);
         safeClone.setOnCheckedChangeListener((b, on) -> findViewById(R.id.identity_block)
@@ -205,6 +207,7 @@ public class CloneActivity extends Activity {
             autoLabel = savedLabel;
         }
         safeClone.setChecked(Boolean.parseBoolean(settings.getProperty("safe")));
+        colorIcon.setChecked(!"false".equals(settings.getProperty("iconColor")));
         SpoofConfig saved = loadIdentity(pkg);
         androidId.setText(saved != null && saved.androidId != null ? saved.androidId : "");
         preset.setSelection(PRESET_RANDOM);
@@ -297,11 +300,14 @@ public class CloneActivity extends Activity {
         String cloneLabel = label.getText().toString().trim();
         boolean reportCrashes = crashReporter.isChecked();
         boolean safe = safeClone.isChecked();
+        Integer iconColor = colorIcon.isChecked()
+                ? ApkCloner.iconColorFor(cloneNumber()) : null;
         setBusy(true);
         log.setText("");
         worker.execute(() -> {
             try {
-                runClone(pkg, cloneLabel.isEmpty() ? null : cloneLabel, cfg, reportCrashes, safe);
+                runClone(pkg, cloneLabel.isEmpty() ? null : cloneLabel, cfg, reportCrashes, safe,
+                        iconColor);
             } catch (Throwable t) {
                 append("FAILED: " + t);
                 main.post(() -> setBusy(false));
@@ -310,7 +316,7 @@ public class CloneActivity extends Activity {
     }
 
     private void runClone(String pkg, String cloneLabel, SpoofConfig cfg,
-            boolean reportCrashes, boolean safe) throws Exception {
+            boolean reportCrashes, boolean safe, Integer iconColor) throws Exception {
         File out = new File(getCacheDir(), "clones");
         deleteTree(out);
         ApkCloner.Request req = new ApkCloner.Request();
@@ -326,6 +332,7 @@ public class CloneActivity extends Activity {
         req.spoof = cfg;
         req.crashReporter = reportCrashes;
         req.translateNames = !safe;
+        req.iconColor = iconColor;
         req.threads = 2; // keep memory use reasonable on phones
         append("Signing key...");
         req.key = SigningKey.loadOrCreate(Storage.keystore(this), Storage.KEY_PASSWORD);
@@ -340,6 +347,7 @@ public class CloneActivity extends Activity {
         if (cloneLabel != null) {
             settings.setProperty("label", cloneLabel);
         }
+        settings.setProperty("iconColor", String.valueOf(iconColor != null));
         Storage.saveClone(this, pkg, settings);
         append(String.format(java.util.Locale.ROOT, "Built in %.1f s",
                 (System.currentTimeMillis() - start) / 1000.0));

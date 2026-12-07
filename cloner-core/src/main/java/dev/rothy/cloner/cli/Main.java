@@ -137,6 +137,9 @@ public final class Main {
             // name translation. It tells cloning problems from spoofing ones.
             req.spoof = o.safe ? new SpoofConfig() : identityFor(o, req.newPackage, rnd);
             req.translateNames = !o.safe;
+            req.iconColor = "none".equals(o.iconColor) ? null
+                    : "auto".equals(o.iconColor) ? ApkCloner.iconColorFor(number)
+                    : (int) (0xFF000000L | Long.parseLong(o.iconColor.substring(1), 16));
 
             OUT.println("Clone #" + number + " -> " + req.newPackage);
             ApkCloner.Result r = cloner.clone(req);
@@ -213,6 +216,7 @@ public final class Main {
         boolean resetIdentity;
         boolean crashReporter = true;
         boolean safe;
+        String iconColor = "auto";
         String preset;
         final SpoofConfig spoof = new SpoofConfig();
 
@@ -266,6 +270,12 @@ public final class Main {
                     case "--wifi-bssid": s.wifiBssid = Identity.checkMac(v); break;
                     case "--bt-name": s.btName = v; break;
                     case "--device-name": s.deviceName = v; break;
+                    case "--icon-color":
+                        if (!v.matches("auto|none|#[0-9A-Fa-f]{6}")) {
+                            throw new IllegalArgumentException("--icon-color takes auto, none or #RRGGBB");
+                        }
+                        o.iconColor = v;
+                        break;
                     case "--language": s.language = SpoofConfig.checkLanguage(v); break;
                     case "--time-zone": s.timeZone = SpoofConfig.checkTimeZone(v); break;
                     case "--model": s.model = v; break;
@@ -365,6 +375,7 @@ public final class Main {
             "  --reset-identity       ignore the saved identity",
             "  --language TAG         app language, e.g. fr, en-GB, pt-BR",
             "  --time-zone ID         time zone, e.g. Europe/Paris",
+            "  --icon-color C         auto (a colour per clone number), none or #RRGGBB",
             "  --safe                 fewest changes: no spoofing, no runtime renaming",
             "                         (use it to check whether spoofing breaks an app)",
             "  --android-id HEX|random",

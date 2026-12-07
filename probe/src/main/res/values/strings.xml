@@ -2,4 +2,5 @@
 <resources>
     <!-- Used as a provider authority, like AntennaPod and many others do. -->
     <string name="res_authority" translatable="false">dev.rothy.probe.res</string>
+    <color name="probe_bg">#FFFFFF</color>
 </resources>

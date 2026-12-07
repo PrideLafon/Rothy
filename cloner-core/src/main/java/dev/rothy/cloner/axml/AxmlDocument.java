@@ -27,6 +27,8 @@ public final class AxmlDocument {
     public static final int TYPE_REFERENCE = 0x01;
     /** Android typed-value type for an int boolean. */
     public static final int TYPE_INT_BOOLEAN = 0x12;
+    /** Typed-value type of an {@code #AARRGGBB} color literal. */
+    public static final int TYPE_INT_COLOR_ARGB8 = 0x1c;
 
     private final StringPool pool;
     private int[] resourceMap;
@@ -246,6 +248,13 @@ public final class AxmlDocument {
         a.type = TYPE_INT_BOOLEAN;
         a.data = value ? -1 : 0;
         return a;
+    }
+
+    /** Makes an attribute a color literal, e.g. a drawable that is a plain color. */
+    public void setColor(Attribute a, int argb) {
+        a.rawValue = -1;
+        a.type = TYPE_INT_COLOR_ARGB8;
+        a.data = argb;
     }
 
     /**

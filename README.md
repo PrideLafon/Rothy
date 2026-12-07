@@ -43,7 +43,8 @@ so they start fast and run at full speed.
 
 ### 📱 Unlimited clones
 Make as many copies of an app as you like: `com.app.clone1`, `clone2`, … Each
-one has separate storage, logins and notifications.
+one has separate storage, logins and notifications, and its own icon colour so
+you can tell them apart.
 
 ### 🎭 A new identity per clone
 Android ID · device model and fingerprint · serial · Wi-Fi and Bluetooth MAC
@@ -120,6 +121,7 @@ rothy clone <base.apk> [split.apk...] [options]
   --random-identity      random Android ID, serial, MACs, ad ID, device model
   --reset-identity       ignore the saved identity
   --no-crash-reporter    don't add the crash catcher
+  --icon-color C         auto (a colour per clone), none or #RRGGBB
   --safe                 fewest changes: no spoofing, no runtime renaming
   --android-id HEX|random
   --device PRESET        pixel8, galaxy-s24, tecno-camon20, ... (rothy presets)
@@ -240,7 +242,7 @@ signature); Rothy does not bypass those checks.
 - [x] Safe clone mode for troubleshooting
 - [x] Language and time zone per clone
 - [x] Clone manager with "Update all"
-- [ ] Coloured badge on clone icons
+- [x] A different icon colour for each clone
 - [ ] Install through Shizuku (no confirmation dialogs)
 - [ ] Per-clone storage redirection for shared-storage folders
 - [ ] F-Droid release

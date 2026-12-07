@@ -1,5 +1,6 @@
 package dev.rothy.cloner;
 
+import dev.rothy.cloner.axml.AxmlDocument;
 import dev.rothy.cloner.axml.ManifestPatcher;
 import dev.rothy.cloner.axml.ResourceTable;
 import dev.rothy.cloner.dex.DexPatcher;
@@ -65,6 +66,11 @@ public final class ApkCloner {
          * "safe" clone, which keeps code changes to the minimum.
          */
         public boolean translateNames = true;
+        /**
+         * Background color for the clone's adaptive icon as 0xAARRGGBB, so
+         * clones look different on the home screen; null keeps the icon.
+         */
+        public Integer iconColor;
         /** Dex files patched in parallel; 0 means one per CPU core. */
         public int threads;
     }
@@ -208,6 +214,9 @@ public final class ApkCloner {
             replaced.put("AndroidManifest.xml", mr.manifest);
             patchResourceAuthorities(zip, result.oldPackage, req.newPackage, renames,
                     replaced, result);
+            if (isBase && req.iconColor != null) {
+                recolorIcon(zip, mr.iconResources, req.iconColor, replaced, result);
+            }
             patchDexes(zip, req, renames, replaced, result);
             if (isBase && needsRuntime(req)) {
                 int next = nextDexIndex(zip);
@@ -262,6 +271,63 @@ public final class ApkCloner {
                     "authority (resource): " + k + " -> " + v));
         }
     }
+
+    /** A distinct icon background color for clone number {@code n}. */
+    public static int iconColorFor(int n) {
+        int[] palette = {
+            0xFF1E88E5, 0xFFFB8C00, 0xFF43A047, 0xFF8E24AA, 0xFFE53935,
+            0xFF00897B, 0xFFD81B60, 0xFF5E35B1, 0xFF6D4C41, 0xFF546E7A,
+        };
+        return palette[Math.floorMod(n - 1, palette.length)];
+    }
+
+    /**
+     * Sets the background layer of the app's adaptive icon to a plain color.
+     * Legacy bitmap icons are left alone.
+     */
+    private void recolorIcon(ZipFile zip, Set<Integer> icons, int argb,
+            Map<String, byte[]> replaced, Result result) throws IOException {
+        ZipEntry arsc = zip.getEntry("resources.arsc");
+        if (icons.isEmpty() || arsc == null) {
+            return;
+        }
+        ResourceTable table = ResourceTable.parse(
+                replaced.containsKey("resources.arsc") ? replaced.get("resources.arsc")
+                        : readEntry(zip, arsc));
+        int changed = 0;
+        for (int index : table.stringIndexes(icons)) {
+            String path = table.string(index);
+            ZipEntry e = path == null || !path.endsWith(".xml") ? null : zip.getEntry(path);
+            if (e == null || replaced.containsKey(path)) {
+                continue;
+            }
+            AxmlDocument doc;
+            try {
+                doc = AxmlDocument.parse(readEntry(zip, e));
+            } catch (RuntimeException ex) {
+                continue;
+            }
+            List<AxmlDocument.Element> els = doc.elements();
+            if (els.isEmpty() || !"adaptive-icon".equals(doc.nameOf(els.get(0)))) {
+                continue;
+            }
+            for (AxmlDocument.Element el : els) {
+                if ("background".equals(doc.nameOf(el))) {
+                    AxmlDocument.Attribute a = doc.find(el, ATTR_DRAWABLE, "drawable");
+                    if (a != null) {
+                        doc.setColor(a, argb);
+                        replaced.put(path, doc.toBytes());
+                        changed++;
+                    }
+                }
+            }
+        }
+        result.manifestLog.add(changed > 0
+                ? String.format("icon: background set to #%06X", argb & 0xFFFFFF)
+                : "icon: not an adaptive icon, left as it is");
+    }
+
+    private static final int ATTR_DRAWABLE = 0x01010199;
 
     private void patchDexes(ZipFile zip, Request req, Map<String, String> renames,
             Map<String, byte[]> replaced, Result result) throws IOException {

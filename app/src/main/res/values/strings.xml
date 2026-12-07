@@ -67,4 +67,5 @@
     <string name="identity_safe">Safe clone (real identity)</string>
     <string name="identity_unknown">Real identity</string>
     <string name="identity_real_device">Real device</string>
+    <string name="color_icon">Coloured icon (tells clones apart)</string>
 </resources>

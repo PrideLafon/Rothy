@@ -59,6 +59,9 @@ public final class ManifestPatcher {
     /** Package of the Rothy app, which receives crash reports. */
     public static final String ROTHY_PACKAGE = "dev.rothy.app";
 
+    static final int ATTR_ICON = 0x01010002;
+    static final int ATTR_ROUND_ICON = 0x0101052c;
+
     private ManifestPatcher() {
     }
 
@@ -77,6 +80,8 @@ public final class ManifestPatcher {
          * ({@code @string/...}); rename them in {@code resources.arsc}.
          */
         public final Set<Integer> authorityResources = new TreeSet<>();
+        /** The app's icon and round icon resources, for recoloring. */
+        public final Set<Integer> iconResources = new TreeSet<>();
         /** Literal provider authorities that were renamed, old to new. */
         public final Map<String, String> authorities = new LinkedHashMap<>();
 
@@ -239,6 +244,16 @@ public final class ManifestPatcher {
         Result result = new Result(doc.toBytes(), oldPkg, renames, log);
         result.authorityResources.addAll(authorityRefs);
         result.authorities.putAll(authorities);
+        for (Element e : els) {
+            if ("application".equals(doc.nameOf(e))) {
+                for (int id : new int[] {ATTR_ICON, ATTR_ROUND_ICON}) {
+                    Attribute a = doc.find(e, id, id == ATTR_ICON ? "icon" : "roundIcon");
+                    if (a != null && a.type() == AxmlDocument.TYPE_REFERENCE) {
+                        result.iconResources.add(a.data());
+                    }
+                }
+            }
+        }
         return result;
     }
 
