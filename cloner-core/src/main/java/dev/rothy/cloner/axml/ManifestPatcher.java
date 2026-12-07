@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Rewrites a compiled {@code AndroidManifest.xml} so the app installs as a
@@ -71,6 +72,11 @@ public final class ManifestPatcher {
         public final Map<String, String> renames;
         /** Human-readable log of what changed. */
         public final List<String> log;
+        /**
+         * String resources used as provider authorities
+         * ({@code @string/...}); rename them in {@code resources.arsc}.
+         */
+        public final Set<Integer> authorityResources = new TreeSet<>();
 
         Result(byte[] manifest, String oldPackage, Map<String, String> renames,
                 List<String> log) {
@@ -140,6 +146,7 @@ public final class ManifestPatcher {
         int[] parents = doc.parents();
         List<String> log = new ArrayList<>();
         Map<String, String> renames = new LinkedHashMap<>();
+        Set<Integer> authorityRefs = new TreeSet<>();
 
         Element root = els.get(0);
         if (!"manifest".equals(doc.nameOf(root))) {
@@ -193,7 +200,7 @@ public final class ManifestPatcher {
                 renameScoped(doc, e, ATTR_PROCESS, "process", oldPkg, newPackage, log);
             }
             if ("provider".equals(tag)) {
-                renameAuthorities(doc, e, oldPkg, newPackage, renames, log);
+                renameAuthorities(doc, e, oldPkg, newPackage, renames, log, authorityRefs);
             }
             if ("instrumentation".equals(tag)) {
                 Attribute t = doc.find(e, ATTR_TARGET_PACKAGE, "targetPackage");
@@ -225,7 +232,9 @@ public final class ManifestPatcher {
         if (crashCatcher && isBase) {
             addCrashCatcher(doc, root, newPackage, log);
         }
-        return new Result(doc.toBytes(), oldPkg, renames, log);
+        Result result = new Result(doc.toBytes(), oldPkg, renames, log);
+        result.authorityResources.addAll(authorityRefs);
+        return result;
     }
 
     /**
@@ -308,11 +317,14 @@ public final class ManifestPatcher {
     }
 
     private static void renameAuthorities(AxmlDocument doc, Element e, String oldPkg,
-            String newPkg, Map<String, String> renames, List<String> log) {
+            String newPkg, Map<String, String> renames, List<String> log,
+            Set<Integer> authorityRefs) {
         Attribute a = doc.find(e, ATTR_AUTHORITIES, "authorities");
         String v = doc.stringValue(a);
         if (v == null) {
-            if (a != null) {
+            if (a != null && a.type() == AxmlDocument.TYPE_REFERENCE) {
+                authorityRefs.add(a.data());
+            } else if (a != null) {
                 log.add("WARNING: provider authority is not a literal string");
             }
             return;
@@ -332,7 +344,7 @@ public final class ManifestPatcher {
      * Gives an app-owned name a unique form: the old package is replaced if
      * it appears, otherwise the new package is prepended.
      */
-    static String renamePrefixed(String value, String oldPkg, String newPkg) {
+    public static String renamePrefixed(String value, String oldPkg, String newPkg) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile(
                 "(?<![A-Za-z0-9_])" + java.util.regex.Pattern.quote(oldPkg)
                         + "(?![A-Za-z0-9_])").matcher(value);

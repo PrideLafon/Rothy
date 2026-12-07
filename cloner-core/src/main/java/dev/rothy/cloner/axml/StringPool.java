@@ -98,6 +98,12 @@ public final class StringPool {
         return strings.size() - 1;
     }
 
+    /** Replaces the string at {@code index}. */
+    void set(int index, String value) {
+        strings.set(index, value);
+        flags &= ~FLAG_SORTED;
+    }
+
     /** Inserts a string at {@code index}, shifting later strings up. */
     void insertAt(int index, String value) {
         strings.add(index, value);

@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import dev.rothy.cloner.axml.AxmlDocument;
 import dev.rothy.cloner.axml.ManifestPatcher;
+import dev.rothy.cloner.axml.ResourceTable;
 import dev.rothy.cloner.sign.ApkSigning;
 import dev.rothy.cloner.sign.SigningKey;
 import java.io.File;
@@ -20,6 +21,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
 import java.util.Random;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -55,6 +57,46 @@ class ApkClonerTest {
             try (ZipFile zip = new ZipFile(apk)) {
                 byte[] m = ApkCloner.readManifest(zip);
                 assertArrayEquals(m, AxmlDocument.parse(m).toBytes(), apk.getName());
+            }
+        }
+    }
+
+    @Test
+    void resourceTableRoundTripIsByteExact() throws Exception {
+        assumeTrue(!fixtures().isEmpty(), "no fixtures");
+        int checked = 0;
+        for (File apk : fixtures()) {
+            try (ZipFile zip = new ZipFile(apk)) {
+                ZipEntry e = zip.getEntry("resources.arsc");
+                if (e == null) {
+                    continue;
+                }
+                byte[] arsc = ApkCloner.readEntry(zip, e);
+                assertArrayEquals(arsc, ResourceTable.parse(arsc).toBytes(), apk.getName());
+                checked++;
+            }
+        }
+        assumeTrue(checked > 0, "no fixture has resources.arsc");
+    }
+
+    @Test
+    void renamingAResourceStringKeepsTheOthers() throws Exception {
+        assumeTrue(!fixtures().isEmpty(), "no fixtures");
+        for (File apk : fixtures()) {
+            try (ZipFile zip = new ZipFile(apk)) {
+                ZipEntry e = zip.getEntry("resources.arsc");
+                if (e == null) {
+                    continue;
+                }
+                byte[] arsc = ApkCloner.readEntry(zip, e);
+                ResourceTable t = ResourceTable.parse(arsc);
+                String before0 = t.string(0);
+                String before1 = t.string(1);
+                assertTrue(t.rename(Set.of(1), v -> v + ".renamed-with-a-longer-name"));
+                ResourceTable again = ResourceTable.parse(t.toBytes());
+                assertEquals(before0, again.string(0));
+                assertEquals(before1 + ".renamed-with-a-longer-name", again.string(1));
+                return;
             }
         }
     }

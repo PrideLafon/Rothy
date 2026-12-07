@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Used as a provider authority, like AntennaPod and many others do. -->
+    <string name="res_authority" translatable="false">dev.rothy.probe.res</string>
+</resources>

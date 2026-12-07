@@ -122,6 +122,7 @@ def test_probe(work, key):
     record("original sees the real Android ID", orig["androidId"] != SPOOF_ID,
            orig["androidId"])
     expect("original sees its own provider", orig["providerStatic"], PROBE)
+    expect("original sees its resource-named provider", orig["providerResource"], PROBE)
     expect("original sees the real location", orig["lat"], 1.5)
 
     expect("clone 1 Android ID is spoofed", c1["androidId"], SPOOF_ID)
@@ -133,6 +134,8 @@ def test_probe(work, key):
            c1["providerStatic"], PROBE + ".clone1")
     expect("clone 1 runtime-built provider points at the clone",
            c1["providerDynamic"], PROBE + ".clone1")
+    expect("clone 1 resource-named provider points at the clone",
+           c1["providerResource"], PROBE + ".clone1")
 
     record("clone 2 has a different Android ID from clone 1",
            c2["androidId"] not in (SPOOF_ID, orig["androidId"]), c2["androidId"])

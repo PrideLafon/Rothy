@@ -1,6 +1,7 @@
 package dev.rothy.cloner;
 
 import dev.rothy.cloner.axml.ManifestPatcher;
+import dev.rothy.cloner.axml.ResourceTable;
 import dev.rothy.cloner.dex.DexPatcher;
 import dev.rothy.cloner.dex.RuntimeDex;
 import dev.rothy.cloner.sign.ApkSigning;
@@ -72,6 +73,7 @@ public final class ApkCloner {
     }
 
     private final Consumer<String> progress;
+    private final Set<Integer> authorityResources = new HashSet<>();
 
     /**
      * Creates a cloner.
@@ -164,6 +166,7 @@ public final class ApkCloner {
         Result result = new Result();
         result.newPackage = req.newPackage;
         Map<String, String> renames = new LinkedHashMap<>();
+        authorityResources.clear();
         result.oldPackage = packageOf(base);
         // Authorities and permissions are renamed in the base manifest; the
         // splits and all code then use the same rename table.
@@ -185,11 +188,14 @@ public final class ApkCloner {
             ManifestPatcher.Result mr = ManifestPatcher.patch(readManifest(zip),
                     req.newPackage, req.label, isBase, req.crashReporter);
             renames.putAll(mr.renames);
+            authorityResources.addAll(mr.authorityResources);
             if (isBase) {
                 result.manifestLog.addAll(mr.log);
             }
             Map<String, byte[]> replaced = new TreeMap<>();
             replaced.put("AndroidManifest.xml", mr.manifest);
+            patchResourceAuthorities(zip, result.oldPackage, req.newPackage, renames,
+                    replaced, result);
             patchDexes(zip, req, renames, replaced, result);
             if (isBase && (!req.spoof.isEmpty() || req.crashReporter)) {
                 int next = nextDexIndex(zip);
@@ -206,6 +212,38 @@ public final class ApkCloner {
             throw new IOException("Signature verification failed: " + err);
         }
         result.outputs.add(signed);
+    }
+
+    /**
+     * Renames provider authorities that the manifest takes from string
+     * resources, in the resource table itself so code that reads the same
+     * resource agrees with the manifest.
+     */
+    private void patchResourceAuthorities(ZipFile zip, String oldPkg, String newPkg,
+            Map<String, String> renames, Map<String, byte[]> replaced, Result result)
+            throws IOException {
+        ZipEntry e = zip.getEntry("resources.arsc");
+        if (authorityResources.isEmpty() || e == null) {
+            return;
+        }
+        ResourceTable table = ResourceTable.parse(readEntry(zip, e));
+        Set<Integer> indexes = table.stringIndexes(authorityResources);
+        Map<String, String> changed = new LinkedHashMap<>();
+        boolean any = table.rename(indexes, v -> {
+            String[] parts = v.split(";");
+            for (int i = 0; i < parts.length; i++) {
+                String nv = ManifestPatcher.renamePrefixed(parts[i], oldPkg, newPkg);
+                changed.put(parts[i], nv);
+                parts[i] = nv;
+            }
+            return String.join(";", parts);
+        });
+        if (any) {
+            replaced.put("resources.arsc", table.toBytes());
+            renames.putAll(changed);
+            changed.forEach((k, v) -> result.manifestLog.add(
+                    "authority (resource): " + k + " -> " + v));
+        }
     }
 
     private void patchDexes(ZipFile zip, Request req, Map<String, String> renames,

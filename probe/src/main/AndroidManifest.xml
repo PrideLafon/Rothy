@@ -16,5 +16,11 @@
             android:name=".DataProvider"
             android:authorities="dev.rothy.probe.data"
             android:exported="false" />
+
+        <!-- Authority from a string resource that the code reads too. -->
+        <provider
+            android:name=".ResProvider"
+            android:authorities="@string/res_authority"
+            android:exported="false" />
     </application>
 </manifest>
