@@ -1,0 +1,25 @@
+Categories:
+  - System
+License: MIT
+AuthorName: PrideLafon
+SourceCode: https://github.com/PrideLafon/Rothy
+IssueTracker: https://github.com/PrideLafon/Rothy/issues
+Changelog: https://github.com/PrideLafon/Rothy/releases
+
+AutoName: Rothy
+
+RepoType: git
+Repo: https://github.com/PrideLafon/Rothy.git
+
+Builds:
+  - versionName: 1.0.1
+    versionCode: 10001
+    commit: v1.0.1
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.1
+CurrentVersionCode: 10001

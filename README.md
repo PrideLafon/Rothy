@@ -245,7 +245,7 @@ signature); Rothy does not bypass those checks.
 - [x] A different icon colour for each clone
 - [ ] Install through Shizuku (no confirmation dialogs)
 - [ ] Per-clone storage redirection for shared-storage folders
-- [ ] F-Droid release (store text is ready in `fastlane/`)
+- [ ] F-Droid release (ready to submit: see [docs/FDROID.md](docs/FDROID.md))
 - [x] French translation 🇫🇷
 - [ ] More translations (contributions welcome)
 

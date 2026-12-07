@@ -41,6 +41,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The workflow runs the tests, builds a signed `Rothy-v1.0.0.apk` and
+The workflow writes the version into `app/build.gradle` (and commits that
+to `main`), runs the tests, builds a signed `Rothy-v1.0.0.apk` and
 `rothy-v1.0.0.jar`, and attaches them to a new GitHub Release with
 generated release notes.

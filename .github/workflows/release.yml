@@ -29,6 +29,22 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      - name: Set the version in app/build.gradle
+        id: bump
+        run: |
+          v="${VERSION#v}"
+          IFS=. read -r major minor patch <<< "$v"
+          code=$((major * 10000 + minor * 100 + patch))
+          sed -i -E "s/^( *versionCode ).*/\1$code/; s/^( *versionName ).*/\1\"$v\"/" app/build.gradle
+          grep -E "versionCode|versionName" app/build.gradle
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898314+github-actions[bot]@users.noreply.github.com"
+            git commit -am "Release $VERSION"
+            git push origin "HEAD:${{ github.event.repository.default_branch }}"
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -72,6 +88,6 @@ jobs:
           # From "Run workflow" the tag doesn't exist yet: it is created here,
           # on the commit that was built.
           tag_name: ${{ env.VERSION }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ steps.bump.outputs.sha }}
           files: dist/*
           generate_release_notes: true
