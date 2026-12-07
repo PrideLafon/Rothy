@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs the cloner from a source checkout: ./rothy clone app.apk ...
+DIR=$(cd "$(dirname "$0")" && pwd)
+JAR="$DIR/cloner-core/build/libs/rothy.jar"
+[ -f "$JAR" ] || (cd "$DIR" && gradle -q :cloner-core:fatJar) || exit 1
+exec java -jar "$JAR" "$@"

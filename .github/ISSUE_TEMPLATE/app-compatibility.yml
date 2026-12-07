@@ -1,0 +1,46 @@
+name: An app doesn't work as a clone
+description: A cloned app crashes, won't install, or misbehaves
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Compatibility reports are the most useful thing you can send.
+        Please do **not** attach the app's APK (it may be copyrighted); the name and version are enough.
+  - type: input
+    id: app
+    attributes:
+      label: App and version
+      placeholder: e.g. WireGuard 1.0.20231018 (com.wireguard.android)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Android version
+      placeholder: e.g. TECNO CAMON 20, Android 13
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: What went wrong?
+      options:
+        - Cloning failed in Rothy
+        - The clone would not install
+        - The clone crashes on start
+        - The clone runs but something doesn't work
+        - The spoofed value is not what the app sees
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Rothy's log
+      description: Copy the text at the bottom of the clone screen (it is selectable).
+      render: text
+  - type: textarea
+    id: details
+    attributes:
+      label: Anything else?
+      description: Spoofing options you chose, error messages, logcat output if you have it.

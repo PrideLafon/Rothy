@@ -1,0 +1,45 @@
+plugins {
+    id 'java'
+}
+
+// The runtime is injected into cloned apps, so it targets Java 8 bytecode
+// and is converted to a dex with D8. Only Spoof is shipped; Cfg is
+// generated per clone and the android.* stubs are provided by the device.
+sourceSets {
+    stubs
+    main {
+        compileClasspath += stubs.output
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8
+    options.compilerArgs += ['-Xlint:-options']
+}
+
+configurations {
+    d8
+}
+
+dependencies {
+    d8 'com.android.tools:r8:8.7.18'
+}
+
+def dexOut = layout.buildDirectory.dir('runtime-dex')
+
+tasks.register('dex', JavaExec) {
+    dependsOn tasks.named('compileJava')
+    inputs.files(sourceSets.main.output.classesDirs)
+    outputs.dir(dexOut)
+    classpath = configurations.d8
+    mainClass = 'com.android.tools.r8.D8'
+    doFirst {
+        def out = dexOut.get().asFile
+        project.delete(out)
+        out.mkdirs()
+        def classes = sourceSets.main.output.classesDirs.asFileTree.matching {
+            include 'dev/rothy/rt/Spoof*.class'
+        }.files.collect { it.absolutePath }
+        args = ['--release', '--min-api', '21', '--output', out.absolutePath] + classes
+    }
+}

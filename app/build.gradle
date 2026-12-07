@@ -1,0 +1,73 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'dev.rothy.app'
+    compileSdk 35
+
+    // Release builds read the version from the git tag (v1.2.3 -> 1.2.3).
+    def tagVersion = (System.getenv('ROTHY_VERSION') ?: 'v1.0.0').replaceFirst('^v', '')
+    def parts = (tagVersion.tokenize('.-') + ['0', '0', '0']).take(3).collect {
+        it.isInteger() ? it.toInteger() : 0
+    }
+
+    defaultConfig {
+        applicationId 'dev.rothy.app'
+        minSdk 26
+        targetSdk 35
+        versionCode parts[0] * 10000 + parts[1] * 100 + parts[2]
+        versionName tagVersion
+    }
+
+    // Release builds must always use the same key, or users cannot update.
+    // CI supplies it through environment variables (see docs/RELEASING.md).
+    signingConfigs {
+        release {
+            def ks = System.getenv('ROTHY_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('ROTHY_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ROTHY_KEY_ALIAS')
+                keyPassword System.getenv('ROTHY_KEY_PASSWORD')
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('ROTHY_KEYSTORE')) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    packaging {
+        resources {
+            excludes += [
+                'META-INF/versions/**',
+                'META-INF/DEPENDENCIES',
+                'META-INF/LICENSE*',
+                'META-INF/NOTICE*',
+                'META-INF/*.kotlin_module',
+                '**/module-info.class',
+                'META-INF/BC*.SF', 'META-INF/BC*.DSA', 'META-INF/BC*.RSA',
+            ]
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation project(':cloner-core')
+}

@@ -1,0 +1,9 @@
+.gradle/
+build/
+*.p12
+out/
+local.properties
+fixtures/
+dist/
+clones/
+*.jks

@@ -1,0 +1,398 @@
+package dev.rothy.cloner;
+
+import dev.rothy.cloner.axml.ManifestPatcher;
+import dev.rothy.cloner.dex.DexPatcher;
+import dev.rothy.cloner.dex.RuntimeDex;
+import dev.rothy.cloner.sign.ApkSigning;
+import dev.rothy.cloner.sign.SigningKey;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.function.Consumer;
+import java.util.regex.Pattern;
+import java.util.zip.CRC32;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
+
+/**
+ * Turns an installed app's APK (plus any split APKs) into an independent
+ * clone with its own package name, data, signing key and device identity.
+ */
+public final class ApkCloner {
+    private static final Pattern DEX = Pattern.compile("classes(\\d*)\\.dex");
+    private static final Pattern SIGNATURE_FILE = Pattern.compile(
+            "META-INF/([^/]+\\.(SF|RSA|DSA|EC)|MANIFEST\\.MF)", Pattern.CASE_INSENSITIVE);
+
+    /** What to clone and how. */
+    public static final class Request {
+        /** Base APK and split APKs, in any order. */
+        public final List<File> inputs = new ArrayList<>();
+        /** Directory for the signed clone APKs. */
+        public File outputDir;
+        /** The clone's package name. */
+        public String newPackage;
+        /** New launcher label, or null to keep the original. */
+        public String label;
+        /** Identity to report; empty means no spoofing. */
+        public SpoofConfig spoof = new SpoofConfig();
+        /** Signing key. */
+        public SigningKey key;
+        /** Dex files patched in parallel; 0 means one per CPU core. */
+        public int threads;
+    }
+
+    /** What a clone run produced. */
+    public static final class Result {
+        public String oldPackage;
+        public String newPackage;
+        public final List<File> outputs = new ArrayList<>();
+        public final List<String> manifestLog = new ArrayList<>();
+        public final Map<String, Integer> codeChanges = new TreeMap<>();
+        public final List<String> warnings = new ArrayList<>();
+    }
+
+    private final Consumer<String> progress;
+
+    /**
+     * Creates a cloner.
+     *
+     * @param progress receives short progress messages
+     */
+    public ApkCloner(Consumer<String> progress) {
+        this.progress = progress;
+    }
+
+    /**
+     * Derives a clone package name: {@code com.app} becomes
+     * {@code com.app.clone3}.
+     *
+     * @param original the original package name
+     * @param number clone number
+     * @return the clone package name
+     */
+    public static String clonePackage(String original, int number) {
+        return original + ".clone" + number;
+    }
+
+    /**
+     * Reads the package name of an APK.
+     *
+     * @param apk the APK
+     * @return its package name
+     * @throws IOException if the APK cannot be read
+     */
+    public static String packageOf(File apk) throws IOException {
+        try (ZipFile zip = new ZipFile(apk)) {
+            return ManifestPatcher.packageName(readManifest(zip));
+        }
+    }
+
+    /**
+     * Finds the original package name among base/split APKs and bundles.
+     *
+     * @param inputs the input files
+     * @param workDir where bundles may be unpacked
+     * @return the base APK's package name
+     * @throws IOException if an input cannot be read
+     */
+    public static String basePackage(List<File> inputs, File workDir) throws IOException {
+        for (File f : expandBundles(inputs, workDir)) {
+            try (ZipFile zip = new ZipFile(f)) {
+                byte[] m = readManifest(zip);
+                if (ManifestPatcher.splitName(m) == null) {
+                    return ManifestPatcher.packageName(m);
+                }
+            }
+        }
+        throw new IllegalArgumentException("No base APK among the inputs");
+    }
+
+    /**
+     * Runs the clone.
+     *
+     * @param req the request
+     * @return the result
+     * @throws IOException if reading, patching or signing fails
+     */
+    public Result clone(Request req) throws IOException {
+        if (req.inputs.isEmpty()) {
+            throw new IllegalArgumentException("No input APKs");
+        }
+        List<File> apks = expandBundles(req.inputs, req.outputDir);
+        File base = null;
+        List<File> splits = new ArrayList<>();
+        for (File f : apks) {
+            String split;
+            try (ZipFile zip = new ZipFile(f)) {
+                split = ManifestPatcher.splitName(readManifest(zip));
+            }
+            if (split == null) {
+                if (base != null) {
+                    throw new IllegalArgumentException("Two base APKs given: "
+                            + base.getName() + " and " + f.getName());
+                }
+                base = f;
+            } else {
+                splits.add(f);
+            }
+        }
+        if (base == null) {
+            throw new IllegalArgumentException("No base APK among the inputs");
+        }
+        Files.createDirectories(req.outputDir.toPath());
+
+        Result result = new Result();
+        result.newPackage = req.newPackage;
+        Map<String, String> renames = new LinkedHashMap<>();
+        result.oldPackage = packageOf(base);
+        // Authorities and permissions are renamed in the base manifest; the
+        // splits and all code then use the same rename table.
+        cloneOne(base, true, req, renames, result);
+        for (File split : splits) {
+            cloneOne(split, false, req, renames, result);
+        }
+        return result;
+    }
+
+    private void cloneOne(File apk, boolean isBase, Request req,
+            Map<String, String> renames, Result result) throws IOException {
+        progress.accept("Patching " + apk.getName());
+        String outName = isBase ? req.newPackage + ".apk"
+                : req.newPackage + "-" + apk.getName();
+        File unsigned = new File(req.outputDir, outName + ".unsigned");
+        File signed = new File(req.outputDir, outName);
+        try (ZipFile zip = new ZipFile(apk)) {
+            ManifestPatcher.Result mr = ManifestPatcher.patch(readManifest(zip),
+                    req.newPackage, req.label, isBase);
+            renames.putAll(mr.renames);
+            if (isBase) {
+                result.manifestLog.addAll(mr.log);
+            }
+            Map<String, byte[]> replaced = new TreeMap<>();
+            replaced.put("AndroidManifest.xml", mr.manifest);
+            patchDexes(zip, req, renames, replaced, result);
+            if (isBase && !req.spoof.isEmpty()) {
+                int next = nextDexIndex(zip);
+                replaced.put("classes" + next + ".dex", RuntimeDex.build(cfgValues(req.spoof)));
+                result.manifestLog.add("added spoof runtime as classes" + next + ".dex");
+            }
+            writeZip(zip, replaced, unsigned);
+        }
+        progress.accept("Signing " + signed.getName());
+        ApkSigning.sign(unsigned, signed, req.key);
+        Files.delete(unsigned.toPath());
+        String err = ApkSigning.verify(signed);
+        if (err != null) {
+            throw new IOException("Signature verification failed: " + err);
+        }
+        result.outputs.add(signed);
+    }
+
+    private void patchDexes(ZipFile zip, Request req, Map<String, String> renames,
+            Map<String, byte[]> replaced, Result result) throws IOException {
+        List<ZipEntry> dexes = new ArrayList<>();
+        for (Enumeration<? extends ZipEntry> e = zip.entries(); e.hasMoreElements(); ) {
+            ZipEntry entry = e.nextElement();
+            if (DEX.matcher(entry.getName()).matches()) {
+                dexes.add(entry);
+            }
+        }
+        if (dexes.isEmpty() || (req.spoof.isEmpty() && renames.isEmpty())) {
+            return;
+        }
+        int cpus = req.threads > 0 ? req.threads
+                : Runtime.getRuntime().availableProcessors();
+        int threads = Math.max(1, Math.min(dexes.size(), cpus));
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<Future<DexJob>> jobs = new ArrayList<>();
+            for (ZipEntry entry : dexes) {
+                byte[] in = readEntry(zip, entry);
+                jobs.add(pool.submit(() -> {
+                    DexJob job = new DexJob();
+                    job.patcher = new DexPatcher(req.spoof.groups(), renames);
+                    try {
+                        byte[] out = job.patcher.patch(in);
+                        job.output = out == in ? null : out;
+                    } catch (RuntimeException ex) {
+                        // dexlib2 cannot read some obfuscated dex files; keep
+                        // them as they are rather than fail the whole clone.
+                        job.error = entry.getName() + " left unpatched: " + ex;
+                    }
+                    return job;
+                }));
+            }
+            for (int i = 0; i < jobs.size(); i++) {
+                DexJob job = jobs.get(i).get();
+                if (job.error != null) {
+                    result.warnings.add(job.error);
+                }
+                job.patcher.stats.forEach((k, v) -> result.codeChanges.merge(k, v, Integer::sum));
+                if (job.output != null) {
+                    replaced.put(dexes.get(i).getName(), job.output);
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted", e);
+        } catch (ExecutionException e) {
+            throw new IOException("Dex patching failed: " + e.getCause(), e.getCause());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private static final class DexJob {
+        DexPatcher patcher;
+        byte[] output;
+        String error;
+    }
+
+    private static int nextDexIndex(ZipFile zip) {
+        int max = 0;
+        for (Enumeration<? extends ZipEntry> e = zip.entries(); e.hasMoreElements(); ) {
+            java.util.regex.Matcher m = DEX.matcher(e.nextElement().getName());
+            if (m.matches()) {
+                max = Math.max(max, m.group(1).isEmpty() ? 1 : Integer.parseInt(m.group(1)));
+            }
+        }
+        return max + 1;
+    }
+
+    /** Maps the config to the runtime's Cfg constants (all fields present). */
+    static Map<String, Object> cfgValues(SpoofConfig c) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (Field f : SpoofConfig.fields()) {
+            try {
+                m.put(SpoofConfig.constantName(f.getName()), f.get(c));
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return m;
+    }
+
+    /**
+     * Copies every entry except old signature files, swapping in replaced
+     * entries. Entries keep their compression method, so uncompressed
+     * resources and native libraries stay uncompressed.
+     */
+    private static void writeZip(ZipFile zip, Map<String, byte[]> replaced, File out)
+            throws IOException {
+        Set<String> written = new HashSet<>();
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(out))) {
+            for (Enumeration<? extends ZipEntry> e = zip.entries(); e.hasMoreElements(); ) {
+                ZipEntry entry = e.nextElement();
+                String name = entry.getName();
+                if (entry.isDirectory() || SIGNATURE_FILE.matcher(name).matches()
+                        || name.equals("stamp-cert-sha256") || !written.add(name)) {
+                    continue;
+                }
+                byte[] data = replaced.containsKey(name) ? replaced.get(name)
+                        : readEntry(zip, entry);
+                boolean store = entry.getMethod() == ZipEntry.STORED
+                        && !replaced.containsKey(name);
+                putEntry(zos, name, data, store);
+            }
+            for (Map.Entry<String, byte[]> r : replaced.entrySet()) {
+                if (written.add(r.getKey())) {
+                    putEntry(zos, r.getKey(), r.getValue(), false);
+                }
+            }
+        }
+    }
+
+    private static void putEntry(ZipOutputStream zos, String name, byte[] data,
+            boolean store) throws IOException {
+        ZipEntry ne = new ZipEntry(name);
+        ne.setTime(1262304000000L); // 2010-01-01, like Android build tools
+        if (store) {
+            CRC32 crc = new CRC32();
+            crc.update(data);
+            ne.setMethod(ZipEntry.STORED);
+            ne.setSize(data.length);
+            ne.setCompressedSize(data.length);
+            ne.setCrc(crc.getValue());
+        } else {
+            ne.setMethod(ZipEntry.DEFLATED);
+        }
+        zos.putNextEntry(ne);
+        zos.write(data);
+        zos.closeEntry();
+    }
+
+    static byte[] readManifest(ZipFile zip) throws IOException {
+        ZipEntry e = zip.getEntry("AndroidManifest.xml");
+        if (e == null) {
+            throw new IOException(zip.getName() + " has no AndroidManifest.xml");
+        }
+        return readEntry(zip, e);
+    }
+
+    static byte[] readEntry(ZipFile zip, ZipEntry e) throws IOException {
+        try (InputStream in = zip.getInputStream(e)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream(
+                    (int) Math.max(32, Math.min(e.getSize(), Integer.MAX_VALUE - 8)));
+            byte[] buf = new byte[65536];
+            for (int n; (n = in.read(buf)) > 0; ) {
+                out.write(buf, 0, n);
+            }
+            return out.toByteArray();
+        }
+    }
+
+    /**
+     * Expands {@code .apks}/{@code .xapk} bundles (zips of APKs) into their
+     * APKs; plain APKs are returned as they are.
+     */
+    static List<File> expandBundles(List<File> inputs, File workDir) throws IOException {
+        List<File> out = new ArrayList<>();
+        for (File f : inputs) {
+            String n = f.getName().toLowerCase(java.util.Locale.ROOT);
+            if (!(n.endsWith(".apks") || n.endsWith(".xapk"))) {
+                out.add(f);
+                continue;
+            }
+            File dir = new File(workDir, ".bundle-" + f.getName());
+            Files.createDirectories(dir.toPath());
+            try (ZipFile zip = new ZipFile(f)) {
+                for (Enumeration<? extends ZipEntry> e = zip.entries(); e.hasMoreElements(); ) {
+                    ZipEntry entry = e.nextElement();
+                    String name = entry.getName();
+                    if (entry.isDirectory() || !name.toLowerCase(java.util.Locale.ROOT)
+                            .endsWith(".apk")) {
+                        continue;
+                    }
+                    File dest = new File(dir, new File(name).getName());
+                    try (InputStream in = zip.getInputStream(entry);
+                            OutputStream os = new FileOutputStream(dest)) {
+                        byte[] buf = new byte[65536];
+                        for (int r; (r = in.read(buf)) > 0; ) {
+                            os.write(buf, 0, r);
+                        }
+                    }
+                    out.add(dest);
+                }
+            }
+        }
+        return out;
+    }
+}

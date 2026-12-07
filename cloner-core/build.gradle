@@ -1,0 +1,57 @@
+plugins {
+    id 'java-library'
+    id 'application'
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+// The engine is written to also run on Android (Java 11 APIs only).
+tasks.withType(JavaCompile).configureEach {
+    options.release = 11
+    options.encoding = 'UTF-8'
+}
+
+application {
+    mainClass = 'dev.rothy.cloner.cli.Main'
+    applicationName = 'rothy'
+}
+
+dependencies {
+    api 'com.android.tools.smali:smali-dexlib2:3.0.9'
+    api 'com.android.tools.build:apksig:8.7.3'
+    implementation 'org.bouncycastle:bcpkix-jdk18on:1.80'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    testImplementation 'com.android.tools:r8:8.7.18'
+    testImplementation 'de.femtopedia.dex2jar:dex-translator:2.4.39'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Bundle the injected runtime (built by :cloner-runtime) as a resource.
+tasks.named('processResources') {
+    from(project(':cloner-runtime').tasks.named('dex')) {
+        include 'classes.dex'
+        rename { 'rothy_runtime.dex' }
+        into 'dev/rothy/cloner'
+    }
+}
+
+// A single runnable jar: java -jar rothy.jar ...
+tasks.register('fatJar', Jar) {
+    archiveFileName = 'rothy.jar'
+    manifest { attributes 'Main-Class': application.mainClass }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from sourceSets.main.output
+    from({ configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }) {
+        exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA', 'META-INF/*.EC',
+                'META-INF/versions/*/module-info.class', 'module-info.class'
+    }
+}
+
+test {
+    useJUnitPlatform()
+    systemProperty 'fixtures', System.getProperty('fixtures', '')
+    systemProperty 'dumpDex', System.getProperty('dumpDex', '')
+    testLogging { events 'failed'; exceptionFormat 'full'; showStandardStreams = true }
+}
