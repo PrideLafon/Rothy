@@ -28,6 +28,11 @@ installed app. Create the key once, keep it safe, and never commit it.
 
 ## Publishing a release
 
+From the GitHub website or app: open the **Actions** tab, pick **Release**,
+tap **Run workflow**, enter a version such as `v1.0.0` and run it.
+
+Or from a computer, push a tag:
+
 ```bash
 git tag v1.0.0
 ```

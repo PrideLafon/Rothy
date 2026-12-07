@@ -1,9 +1,15 @@
 name: Release
 
-# Push a tag like v1.0.0 to publish the app and CLI as a GitHub Release.
+# Publish the app and CLI as a GitHub Release, either by pushing a tag like
+# v1.0.0 or from the Actions tab: Release > Run workflow, then enter a version.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. v1.0.0'
+        required: true
 
 permissions:
   contents: write
@@ -11,7 +17,16 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event.inputs.version || github.ref_name }}
     steps:
+      - name: Check the version
+        run: |
+          if ! [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must look like v1.2.3, got '$VERSION'"
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-java@v4
@@ -45,7 +60,7 @@ jobs:
           ROTHY_KEYSTORE_PASSWORD: ${{ secrets.ROTHY_KEYSTORE_PASSWORD }}
           ROTHY_KEY_ALIAS: ${{ secrets.ROTHY_KEY_ALIAS }}
           ROTHY_KEY_PASSWORD: ${{ secrets.ROTHY_KEY_PASSWORD }}
-          ROTHY_VERSION: ${{ github.ref_name }}
+          ROTHY_VERSION: ${{ env.VERSION }}
         run: |
           ./gradlew :app:assembleRelease :cloner-core:fatJar
           mkdir dist
@@ -54,5 +69,9 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
+          # From "Run workflow" the tag doesn't exist yet: it is created here,
+          # on the commit that was built.
+          tag_name: ${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
           files: dist/*
           generate_release_notes: true
