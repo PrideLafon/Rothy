@@ -6,4 +6,4 @@ pluginManagement {
     }
 }
 rootProject.name = 'rothy'
-include 'cloner-runtime', 'cloner-core', 'app'
+include 'cloner-runtime', 'cloner-core', 'app', 'probe'
