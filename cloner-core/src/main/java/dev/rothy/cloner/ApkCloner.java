@@ -348,8 +348,9 @@ public final class ApkCloner {
                 }
                 byte[] data = replaced.containsKey(name) ? replaced.get(name)
                         : readEntry(zip, entry);
-                boolean store = entry.getMethod() == ZipEntry.STORED
-                        && !replaced.containsKey(name);
+                // Keep the original method: Android 11+ rejects a compressed
+                // resources.arsc, and stored dex/.so files must stay stored.
+                boolean store = entry.getMethod() == ZipEntry.STORED;
                 putEntry(zos, name, data, store);
             }
             for (Map.Entry<String, byte[]> r : replaced.entrySet()) {

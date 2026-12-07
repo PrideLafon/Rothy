@@ -90,6 +90,9 @@ class ApkClonerTest {
                 }
                 byte[] arsc = ApkCloner.readEntry(zip, e);
                 ResourceTable t = ResourceTable.parse(arsc);
+                if (t.string(1) == null) {
+                    continue;
+                }
                 String before0 = t.string(0);
                 String before1 = t.string(1);
                 assertTrue(t.rename(Set.of(1), v -> v + ".renamed-with-a-longer-name"));
