@@ -17,7 +17,7 @@
     <string name="clone_button">Cloner et installer</string>
     <string name="allow_install">Autorisez Rothy à installer des applis, puis touchez à nouveau Cloner.</string>
     <string name="installed">Clone installé</string>
-    <string name="is_clone">C\'est un clone. Ouverture de l\'original pour le mettre à jour.</string>
+    <string name="is_clone">C\'est un clone. Ouverture de l\'original pour le mettre à jour. Appui long sur un clone pour le désinstaller.</string>
     <string name="original_missing">C\'est un clone, mais son appli d\'origine n\'est pas installée.</string>
     <string name="crash_reports">Rapports de plantage</string>
     <string name="crash_reports_count">Rapports de plantage (%d)</string>

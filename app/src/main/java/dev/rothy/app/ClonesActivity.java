@@ -7,7 +7,6 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -175,8 +174,7 @@ public class ClonesActivity extends Activity {
             actions.add(() -> startActivity(launch));
         }
         labels.add(getString(R.string.uninstall));
-        actions.add(() -> startActivity(new Intent(Intent.ACTION_DELETE,
-                Uri.parse("package:" + c.pkg))));
+        actions.add(() -> Uninstall.start(this, c.pkg));
         new AlertDialog.Builder(this)
                 .setTitle(c.label)
                 .setItems(labels.toArray(new String[0]), (d, which) -> actions.get(which).run())

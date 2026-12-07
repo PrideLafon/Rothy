@@ -18,7 +18,7 @@
     <string name="clone_button">Clone &amp; install</string>
     <string name="allow_install">Allow Rothy to install apps, then tap Clone again.</string>
     <string name="installed">Clone installed</string>
-    <string name="is_clone">This is a clone. Opening its original so you can update it.</string>
+    <string name="is_clone">This is a clone. Opening its original so you can update it. Long-press a clone to uninstall it.</string>
     <string name="original_missing">This is a clone, but its original app is not installed.</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_count">Crash reports (%d)</string>

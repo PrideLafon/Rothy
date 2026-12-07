@@ -79,6 +79,24 @@ public class MainActivity extends Activity {
         adapter = new AppAdapter();
         list.setAdapter(adapter);
         list.setOnItemClickListener((parent, view, position, id) -> open(shown.get(position)));
+        list.setOnItemLongClickListener((parent, view, position, id) -> {
+            AppEntry e = shown.get(position);
+            if (!e.clone) {
+                return false;
+            }
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle(e.label)
+                    .setItems(new String[] {getString(R.string.update_now),
+                        getString(R.string.uninstall)}, (d, which) -> {
+                            if (which == 0) {
+                                open(e);
+                            } else {
+                                Uninstall.start(this, e.pkg);
+                            }
+                        })
+                    .show();
+            return true;
+        });
 
         search.addTextChangedListener(new TextWatcher() {
             @Override
