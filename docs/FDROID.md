@@ -6,8 +6,9 @@ libraries, has no trackers, and the store text is in `fastlane/`.
 
 ## 1. Publish the version F-Droid will build
 
-Run **Actions → Release → Run workflow** with `v1.0.1`. That creates the
-`v1.0.1` tag that the recipe below points to.
+Run **Actions → Release → Run workflow** with `v1.0.2`. That creates the
+`v1.0.2` tag that the recipe below points to. (Releases before `v1.0.2`
+kept the version outside `app/build.gradle`, so F-Droid can't build them.)
 
 ## 2. Add screenshots (recommended)
 
