@@ -68,4 +68,8 @@
     <string name="identity_unknown">Real identity</string>
     <string name="identity_real_device">Real device</string>
     <string name="color_icon">Coloured icon (tells clones apart)</string>
+    <string name="preset_random">Random (or keep saved)</string>
+    <string name="preset_real">Real device (don\'t change)</string>
+    <string name="will_update">%s  (installed: will be updated, data kept)</string>
+    <string name="installed_long">Installed! Find it on your home screen.</string>
 </resources>

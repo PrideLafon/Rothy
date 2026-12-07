@@ -118,11 +118,11 @@ public class CloneActivity extends Activity {
         log = findViewById(R.id.log);
 
         List<String> presets = new ArrayList<>();
-        presets.add("Random (or keep saved)");
+        presets.add(getString(R.string.preset_random));
         for (DevicePreset p : DevicePreset.ALL) {
             presets.add(p.marketingName);
         }
-        presets.add("Real device (don't change)");
+        presets.add(getString(R.string.preset_real));
         preset.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, presets));
 
@@ -193,7 +193,7 @@ public class CloneActivity extends Activity {
     private void onNumberChanged() {
         String pkg = clonePackage();
         boolean exists = isInstalled(pkg);
-        targetPkg.setText(pkg + (exists ? "  (installed: will be updated, data kept)" : ""));
+        targetPkg.setText(exists ? getString(R.string.will_update, pkg) : pkg);
         String newAuto = appLabel + " " + cloneNumber();
         if (label.getText().toString().equals(autoLabel)) {
             label.setText(newAuto);
@@ -411,7 +411,7 @@ public class CloneActivity extends Activity {
                 }
                 return;
             case PackageInstaller.STATUS_SUCCESS:
-                append("Installed! Find it on your home screen.");
+                append(getString(R.string.installed_long));
                 Toast.makeText(this, R.string.installed, Toast.LENGTH_SHORT).show();
                 if (getIntent().getBooleanExtra(EXTRA_AUTO, false)) {
                     setResult(RESULT_OK);

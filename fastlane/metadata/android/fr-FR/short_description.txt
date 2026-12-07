@@ -1,0 +1,1 @@
+Plusieurs copies d'une appli, chacune avec ses données et son identité

@@ -1,0 +1,18 @@
+Rothy makes independent copies ("clones") of the apps on your phone. Each clone installs next to the original, with its own storage, logins and notifications, and you can make as many as you like.
+
+<b>A new identity per clone</b>
+Each clone can see its own Android ID, device model and fingerprint, serial number, Wi-Fi and Bluetooth MAC addresses, device name, advertising ID, GPS location, language and time zone. Pick the values or let Rothy choose random ones. Identities are saved, so updating a clone keeps both its data and its identity.
+
+<b>Made for real apps</b>
+* Split APKs, .apks and .xapk bundles, multidex and native libraries
+* My clones: see every clone, and update all of them when the original app updates
+* A different icon colour per clone
+* Crash reports from clones, with a one-tap GitHub report
+* Encrypted backup of the signing key and identities
+* Safe clone mode for troubleshooting
+
+<b>Private</b>
+Cloning happens on the phone. Rothy has no internet permission, no trackers and no ads.
+
+<b>Limits</b>
+Apps that check their own signature or use Play Integrity (many banking apps and games) may refuse to run as a clone. Rothy does not try to bypass these checks.
