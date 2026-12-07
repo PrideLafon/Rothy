@@ -66,6 +66,7 @@ public class CloneActivity extends Activity {
     private EditText lat;
     private EditText lng;
     private CheckBox resetIdentity;
+    private Switch crashReporter;
     private Button cloneButton;
     private ProgressBar progress;
     private TextView log;
@@ -100,6 +101,7 @@ public class CloneActivity extends Activity {
         lat = findViewById(R.id.lat);
         lng = findViewById(R.id.lng);
         resetIdentity = findViewById(R.id.reset_identity);
+        crashReporter = findViewById(R.id.crash_reporter);
         cloneButton = findViewById(R.id.clone);
         progress = findViewById(R.id.progress);
         log = findViewById(R.id.log);
@@ -291,11 +293,12 @@ public class CloneActivity extends Activity {
             return;
         }
         String cloneLabel = label.getText().toString().trim();
+        boolean reportCrashes = crashReporter.isChecked();
         setBusy(true);
         log.setText("");
         worker.execute(() -> {
             try {
-                runClone(pkg, cloneLabel.isEmpty() ? null : cloneLabel, cfg);
+                runClone(pkg, cloneLabel.isEmpty() ? null : cloneLabel, cfg, reportCrashes);
             } catch (Throwable t) {
                 append("FAILED: " + t);
                 main.post(() -> setBusy(false));
@@ -303,7 +306,8 @@ public class CloneActivity extends Activity {
         });
     }
 
-    private void runClone(String pkg, String cloneLabel, SpoofConfig cfg) throws Exception {
+    private void runClone(String pkg, String cloneLabel, SpoofConfig cfg,
+            boolean reportCrashes) throws Exception {
         File out = new File(getCacheDir(), "clones");
         deleteTree(out);
         ApkCloner.Request req = new ApkCloner.Request();
@@ -317,6 +321,7 @@ public class CloneActivity extends Activity {
         req.newPackage = pkg;
         req.label = cloneLabel;
         req.spoof = cfg;
+        req.crashReporter = reportCrashes;
         req.threads = 2; // keep memory use reasonable on phones
         append("Signing key...");
         req.key = SigningKey.loadOrCreate(new File(getFilesDir(), "clones.p12"), KEY_PASSWORD);

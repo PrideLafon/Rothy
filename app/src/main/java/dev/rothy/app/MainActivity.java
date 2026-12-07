@@ -35,6 +35,8 @@ public class MainActivity extends Activity {
     /** Matches clone package names such as {@code com.app.clone3}. */
     static final Pattern CLONE_PKG = Pattern.compile("(.+)\\.clone(\\d+)");
 
+    private static final int MENU_CRASHES = 1;
+
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<AppEntry> all = new ArrayList<>();
@@ -93,6 +95,29 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         loadApps(); // refresh, so new clones show up after installing
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(android.view.Menu menu) {
+        menu.add(0, MENU_CRASHES, 0, R.string.crash_reports);
+        return true;
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(android.view.Menu menu) {
+        int n = CrashesActivity.count(this);
+        menu.findItem(MENU_CRASHES).setTitle(n > 0
+                ? getString(R.string.crash_reports_count, n) : getString(R.string.crash_reports));
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(android.view.MenuItem item) {
+        if (item.getItemId() == MENU_CRASHES) {
+            startActivity(new Intent(this, CrashesActivity.class));
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     @Override

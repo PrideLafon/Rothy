@@ -173,6 +173,45 @@ class ApkClonerTest {
     }
 
     @Test
+    void crashCatcherIsRegisteredInTheManifest() throws Exception {
+        assumeTrue(!fixtures().isEmpty(), "no fixtures");
+        for (File apk : fixtures()) {
+            try (ZipFile zip = new ZipFile(apk)) {
+                byte[] m = ApkCloner.readManifest(zip);
+                String pkg = ManifestPatcher.packageName(m) + ".clone9";
+                byte[] out = ManifestPatcher.patch(m, pkg, "X", true, true).manifest;
+                AxmlDocument doc = AxmlDocument.parse(out);
+                int[] parents = doc.parents();
+                List<AxmlDocument.Element> els = doc.elements();
+                boolean provider = false;
+                boolean query = false;
+                for (int i = 0; i < els.size(); i++) {
+                    AxmlDocument.Element e = els.get(i);
+                    String name = doc.stringValue(doc.find(e, 0x01010003, "name"));
+                    if ("provider".equals(doc.nameOf(e))
+                            && ManifestPatcher.CRASH_CATCHER.equals(name)) {
+                        provider = true;
+                        assertEquals("application", doc.nameOf(els.get(parents[i])));
+                        assertEquals(pkg + ".rothy.crashcatcher",
+                                doc.stringValue(doc.find(e, 0x01010018, "authorities")));
+                        AxmlDocument.Attribute exported = doc.find(e, 0x01010010, "exported");
+                        assertEquals(AxmlDocument.TYPE_INT_BOOLEAN, exported.type());
+                        assertEquals(0, exported.data());
+                    }
+                    if ("package".equals(doc.nameOf(e)) && "dev.rothy.app".equals(name)) {
+                        query = true;
+                        assertEquals("queries", doc.nameOf(els.get(parents[i])));
+                    }
+                }
+                assertTrue(provider, "crash catcher provider missing in " + apk.getName());
+                assertTrue(query, "<queries> for Rothy missing in " + apk.getName());
+                // Must still be a valid document that round-trips exactly.
+                assertArrayEquals(out, AxmlDocument.parse(out).toBytes());
+            }
+        }
+    }
+
+    @Test
     void identityPersistsAcrossSaveAndLoad() {
         SpoofConfig a = new SpoofConfig().randomizeIdentity(new Random(7));
         a.location = true;

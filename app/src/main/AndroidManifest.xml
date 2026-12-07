@@ -24,6 +24,17 @@
         </activity>
 
         <activity
+            android:name=".CrashesActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <!-- Clones send crash reports here; the provider checks the sender. -->
+        <provider
+            android:name=".CrashReportProvider"
+            android:authorities="dev.rothy.app.crashes"
+            android:exported="true" />
+
+        <activity
             android:name=".CloneActivity"
             android:exported="false"
             android:launchMode="singleTop"

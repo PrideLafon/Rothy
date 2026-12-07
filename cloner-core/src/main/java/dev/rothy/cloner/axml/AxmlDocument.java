@@ -103,6 +103,7 @@ public final class AxmlDocument {
         }
         for (Object node : nodes) {
             byte[] b = node instanceof Element ? ((Element) node).toBytes()
+                    : node instanceof EndElement ? ((EndElement) node).toBytes()
                     : (byte[]) node;
             body.write(b, 0, b.length);
         }
@@ -144,7 +145,7 @@ public final class AxmlDocument {
                 parents.add(stack.isEmpty() ? -1 : stack.get(stack.size() - 1));
                 stack.add(elementIndex++);
             } else {
-                byte[] raw = (byte[]) n;
+                byte[] raw = n instanceof EndElement ? ((EndElement) n).raw : (byte[]) n;
                 int type = (raw[0] & 0xff) | ((raw[1] & 0xff) << 8);
                 if (type == RES_XML_END_ELEMENT_TYPE && !stack.isEmpty()) {
                     stack.remove(stack.size() - 1);
@@ -230,6 +231,53 @@ public final class AxmlDocument {
         return a;
     }
 
+    /**
+     * Adds an {@code android:}-namespaced boolean attribute to an element.
+     *
+     * @param e the element
+     * @param resId the android:attr resource ID
+     * @param name the attribute's local name
+     * @param value the value
+     * @return the new attribute
+     */
+    public Attribute addAndroidBoolean(Element e, int resId, String name, boolean value) {
+        Attribute a = addAndroidString(e, resId, name, "");
+        a.rawValue = -1;
+        a.type = TYPE_INT_BOOLEAN;
+        a.data = value ? -1 : 0;
+        return a;
+    }
+
+    /**
+     * Adds a new, empty child element as the first child of {@code parent}.
+     *
+     * @param parent the parent element
+     * @param tag the new element's name, e.g. {@code "provider"}
+     * @return the new element
+     */
+    public Element insertChild(Element parent, String tag) {
+        int at = nodes.indexOf(parent);
+        if (at < 0) {
+            throw new IllegalArgumentException("parent is not in this document");
+        }
+        Element child = new Element();
+        child.lineNumber = parent.lineNumber;
+        child.comment = -1;
+        child.ns = -1;
+        child.name = pool.intern(tag, resourceMap.length);
+        ByteBuffer end = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN);
+        end.putShort((short) RES_XML_END_ELEMENT_TYPE);
+        end.putShort((short) 16);
+        end.putInt(24);
+        end.putInt(parent.lineNumber);
+        end.putInt(-1);
+        end.putInt(-1);
+        end.putInt(child.name);
+        nodes.add(at + 1, child);
+        nodes.add(at + 2, new EndElement(end.array(), child));
+        return child;
+    }
+
     private int nameIndexFor(int resId, String name) {
         for (int i = 0; i < resourceMap.length; i++) {
             if (resourceMap[i] == resId) {
@@ -247,6 +295,8 @@ public final class AxmlDocument {
             Object n = nodes.get(i);
             if (n instanceof Element) {
                 ((Element) n).shiftStrings(idx);
+            } else if (n instanceof EndElement) {
+                continue; // takes its name from its start element
             } else {
                 shiftRawNode((byte[]) n, idx);
             }
@@ -403,6 +453,22 @@ public final class AxmlDocument {
                 return 0;
             }
             return index > removed ? index - 1 : index;
+        }
+    }
+
+    /** End node of an element added by {@link #insertChild}. */
+    private static final class EndElement {
+        final byte[] raw;
+        final Element start;
+
+        EndElement(byte[] raw, Element start) {
+            this.raw = raw;
+            this.start = start;
+        }
+
+        byte[] toBytes() {
+            ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).putInt(20, start.name);
+            return raw;
         }
     }
 

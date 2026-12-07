@@ -47,4 +47,4 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
-          script: python3 scripts/device_test.py --real-apps --no-crash-test --summary "$GITHUB_STEP_SUMMARY"
+          script: python3 scripts/device_test.py --real-apps --summary "$GITHUB_STEP_SUMMARY"

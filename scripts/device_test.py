@@ -35,7 +35,7 @@ ROTHY = "dev.rothy.app"
 ACTIVITY = "dev.rothy.probe.ProbeActivity"
 
 # Open-source apps used as a real-world compatibility baseline.
-REAL_APPS = ["com.wireguard.android", "org.schabi.newpipe", "de.danoeh.antennapod"]
+REAL_APPS = ["de.blinkt.openvpn", "org.schabi.newpipe", "de.danoeh.antennapod"]
 
 SPOOF_ID = "0123456789abcdef"
 LAT, LNG = 48.8584, 2.2945
@@ -70,9 +70,11 @@ def clone(apks, out, *opts):
 
 
 def install(*apks):
-    if len(apks) == 1:
-        return adb("install", "-r", "-t", apks[0], check=False)
-    return adb("install-multiple", "-r", "-t", *apks, check=False)
+    """Installs APKs; returns adb's combined output (errors go to stderr)."""
+    cmd = ["adb", "install", "-r", "-t", apks[0]] if len(apks) == 1 \
+        else ["adb", "install-multiple", "-r", "-t", *apks]
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    return (p.stdout + p.stderr).strip()
 
 
 def probe(pkg, crash=False, attempts=3):
@@ -161,6 +163,9 @@ def test_crash_report(work, key):
     except RuntimeError:
         pass
     time.sleep(3)
+    # Close the "app keeps stopping" dialog so it can't disturb later tests.
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS",
+        check=False)
     listing = adb("shell", "run-as", ROTHY, "ls", "files/crashes", check=False)
     files = [f for f in listing.split() if f.endswith(".txt")]
     record("crash report reaches Rothy", any(f.startswith(pkg) for f in files),
@@ -176,9 +181,12 @@ def test_crash_report(work, key):
 
 def fdroid_apk(pkg, dest):
     """Downloads the suggested F-Droid build of `pkg`."""
-    with urllib.request.urlopen(f"https://f-droid.org/api/v1/packages/{pkg}",
-                                timeout=60) as r:
-        meta = json.load(r)
+    api = f"https://f-droid.org/api/v1/packages/{pkg}"
+    try:
+        with urllib.request.urlopen(api, timeout=60) as r:
+            meta = json.load(r)
+    except OSError as e:
+        raise RuntimeError(f"{api}: {e}") from e
     codes = [meta.get("suggestedVersionCode")] + [p["versionCode"]
                                                   for p in meta.get("packages", [])]
     for code in [c for c in codes if c]:
@@ -189,7 +197,7 @@ def fdroid_apk(pkg, dest):
             return code
         except OSError:
             continue
-    raise RuntimeError(f"could not download {pkg} from F-Droid")
+    raise RuntimeError(f"could not download {pkg} from F-Droid (tried {codes})")
 
 
 def launch_and_watch(pkg, seconds=15):

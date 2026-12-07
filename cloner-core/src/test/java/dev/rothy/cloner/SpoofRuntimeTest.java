@@ -183,6 +183,8 @@ class SpoofRuntimeTest {
                     + String.join("", h.hookParams()) + ")" + h.returnType;
             assertTrue(methods.contains(sig), "runtime lacks " + sig);
         }
+        assertTrue(methods.stream().anyMatch(m -> m.startsWith("Ldev/rothy/rt/CrashCatcher;->onCreate")),
+                "crash catcher missing from the runtime");
         // Cfg must define every field the runtime reads.
         Map<String, Object> values = ApkCloner.cfgValues(new SpoofConfig());
         File runtimeSrc = new File("../cloner-runtime/src/main/java/dev/rothy/rt/Cfg.java");

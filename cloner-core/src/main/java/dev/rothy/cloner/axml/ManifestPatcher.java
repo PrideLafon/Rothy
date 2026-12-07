@@ -35,6 +35,7 @@ public final class ManifestPatcher {
     static final int ATTR_WRITE_PERMISSION = 0x01010008;
     static final int ATTR_PERMISSION_GROUP = 0x0101000a;
     static final int ATTR_SHARED_USER_ID = 0x0101000b;
+    static final int ATTR_EXPORTED = 0x01010010;
     static final int ATTR_PROCESS = 0x01010011;
     static final int ATTR_TASK_AFFINITY = 0x01010012;
     static final int ATTR_AUTHORITIES = 0x01010018;
@@ -51,6 +52,11 @@ public final class ManifestPatcher {
             "permission", "permission-tree", "permission-group"));
     private static final Set<String> PERMISSION_USES = new HashSet<>(Arrays.asList(
             "uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m"));
+
+    /** Class name of the crash catcher in the injected runtime. */
+    public static final String CRASH_CATCHER = "dev.rothy.rt.CrashCatcher";
+    /** Package of the Rothy app, which receives crash reports. */
+    public static final String ROTHY_PACKAGE = "dev.rothy.app";
 
     private ManifestPatcher() {
     }
@@ -114,6 +120,21 @@ public final class ManifestPatcher {
      */
     public static Result patch(byte[] manifest, String newPackage, String label,
             boolean isBase) {
+        return patch(manifest, newPackage, label, isBase, false);
+    }
+
+    /**
+     * Patches a manifest, optionally registering the crash catcher.
+     *
+     * @param manifest compiled manifest bytes (base or split APK)
+     * @param newPackage the clone's package name
+     * @param label new launcher label, or {@code null} to keep it
+     * @param isBase {@code true} for the base APK
+     * @param crashCatcher register {@link #CRASH_CATCHER} (base APK only)
+     * @return the result
+     */
+    public static Result patch(byte[] manifest, String newPackage, String label,
+            boolean isBase, boolean crashCatcher) {
         AxmlDocument doc = AxmlDocument.parse(manifest);
         List<Element> els = doc.elements();
         int[] parents = doc.parents();
@@ -201,7 +222,40 @@ public final class ManifestPatcher {
         if (label != null) {
             relabel(doc, els, parents, label, isBase, log);
         }
+        if (crashCatcher && isBase) {
+            addCrashCatcher(doc, root, newPackage, log);
+        }
         return new Result(doc.toBytes(), oldPkg, renames, log);
+    }
+
+    /**
+     * Registers the runtime's crash catcher as a provider, and declares the
+     * Rothy app in {@code <queries>} so the clone may send reports to it on
+     * Android 11 and later.
+     */
+    private static void addCrashCatcher(AxmlDocument doc, Element root, String newPkg,
+            List<String> log) {
+        Element app = null;
+        for (Element e : doc.elements()) {
+            if ("application".equals(doc.nameOf(e))) {
+                app = e;
+                break;
+            }
+        }
+        if (app == null) {
+            log.add("WARNING: no <application>; crash reporter not added");
+            return;
+        }
+        Element provider = doc.insertChild(app, "provider");
+        doc.addAndroidString(provider, ATTR_NAME, "name", CRASH_CATCHER);
+        doc.addAndroidBoolean(provider, ATTR_EXPORTED, "exported", false);
+        doc.addAndroidString(provider, ATTR_AUTHORITIES, "authorities",
+                newPkg + ".rothy.crashcatcher");
+
+        Element queries = doc.insertChild(root, "queries");
+        Element pkg = doc.insertChild(queries, "package");
+        doc.addAndroidString(pkg, ATTR_NAME, "name", ROTHY_PACKAGE);
+        log.add("added crash reporter");
     }
 
     private static Attribute packageAttr(AxmlDocument doc, Element root) {

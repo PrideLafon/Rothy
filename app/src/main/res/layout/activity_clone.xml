@@ -147,6 +147,14 @@
             android:layout_marginTop="8dp"
             android:text="@string/new_identity" />
 
+        <Switch
+            android:id="@+id/crash_reporter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:checked="true"
+            android:text="@string/crash_reporter" />
+
         <Button
             android:id="@+id/clone"
             android:layout_width="match_parent"

@@ -55,6 +55,8 @@ public final class ApkCloner {
         public SpoofConfig spoof = new SpoofConfig();
         /** Signing key. */
         public SigningKey key;
+        /** Inject the crash catcher, which reports crashes to the Rothy app. */
+        public boolean crashReporter = true;
         /** Dex files patched in parallel; 0 means one per CPU core. */
         public int threads;
     }
@@ -181,7 +183,7 @@ public final class ApkCloner {
         File signed = new File(req.outputDir, outName);
         try (ZipFile zip = new ZipFile(apk)) {
             ManifestPatcher.Result mr = ManifestPatcher.patch(readManifest(zip),
-                    req.newPackage, req.label, isBase);
+                    req.newPackage, req.label, isBase, req.crashReporter);
             renames.putAll(mr.renames);
             if (isBase) {
                 result.manifestLog.addAll(mr.log);
@@ -189,10 +191,10 @@ public final class ApkCloner {
             Map<String, byte[]> replaced = new TreeMap<>();
             replaced.put("AndroidManifest.xml", mr.manifest);
             patchDexes(zip, req, renames, replaced, result);
-            if (isBase && !req.spoof.isEmpty()) {
+            if (isBase && (!req.spoof.isEmpty() || req.crashReporter)) {
                 int next = nextDexIndex(zip);
                 replaced.put("classes" + next + ".dex", RuntimeDex.build(cfgValues(req.spoof)));
-                result.manifestLog.add("added spoof runtime as classes" + next + ".dex");
+                result.manifestLog.add("added Rothy runtime as classes" + next + ".dex");
             }
             writeZip(zip, replaced, unsigned);
         }

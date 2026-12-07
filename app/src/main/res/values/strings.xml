@@ -20,4 +20,13 @@
     <string name="installed">Clone installed</string>
     <string name="is_clone">This is a clone. Opening its original so you can update it.</string>
     <string name="original_missing">This is a clone, but its original app is not installed.</string>
+    <string name="crash_reports">Crash reports</string>
+    <string name="crash_reports_count">Crash reports (%d)</string>
+    <string name="no_crashes">No crashes reported. When a clone crashes, its report appears here.</string>
+    <string name="clear_all">Clear all</string>
+    <string name="report_github">Report</string>
+    <string name="share">Share</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="crash_reporter">Send crash reports to Rothy</string>
 </resources>

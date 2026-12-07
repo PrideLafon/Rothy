@@ -126,6 +126,7 @@ public final class Main {
             req.inputs.addAll(inputs);
             req.outputDir = o.outDir;
             req.key = key;
+            req.crashReporter = o.crashReporter;
             String original = ApkCloner.basePackage(inputs, o.outDir);
             req.newPackage = o.packageName != null ? o.packageName
                     : ApkCloner.clonePackage(original, number);
@@ -207,6 +208,7 @@ public final class Main {
         String keystorePass = "rothy";
         boolean randomIdentity;
         boolean resetIdentity;
+        boolean crashReporter = true;
         String preset;
         final SpoofConfig spoof = new SpoofConfig();
 
@@ -222,6 +224,7 @@ public final class Main {
                 switch (a) {
                     case "--random-identity": o.randomIdentity = true; continue;
                     case "--reset-identity": o.resetIdentity = true; continue;
+                    case "--no-crash-reporter": o.crashReporter = false; continue;
                     default: break;
                 }
                 if (i + 1 >= args.length) {
@@ -344,6 +347,7 @@ public final class Main {
             "  -l, --label TEXT       launcher name (number appended with --count)",
             "  --keystore FILE        signing keystore (default ~/.rothy/clones.p12)",
             "  --keystore-pass PASS   keystore password (default: rothy)",
+            "  --no-crash-reporter    don't send the clone's crashes to the Rothy app",
             "",
             "Identity (each clone remembers its identity in OUT/<pkg>.identity.properties):",
             "  --random-identity      fill everything not given with random values",

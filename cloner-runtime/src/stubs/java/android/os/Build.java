@@ -12,6 +12,12 @@ public class Build {
     public static String BOARD;
     public static String SERIAL;
 
+    /** Stub. */
+    public static class VERSION {
+        public static String RELEASE;
+        public static int SDK_INT;
+    }
+
     public static String getSerial() {
         throw new RuntimeException("stub");
     }
