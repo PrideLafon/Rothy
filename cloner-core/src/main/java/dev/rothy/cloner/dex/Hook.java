@@ -25,7 +25,9 @@ public final class Hook {
 
     /** Groups of hooks, enabled only when the clone spoofs that data. */
     public enum Group {
-        SETTINGS, BUILD, SERIAL, WIFI, BLUETOOTH, LOCATION, AD_ID
+        SETTINGS, BUILD, SERIAL, WIFI, BLUETOOTH, LOCATION, AD_ID,
+        /** Provider authorities built at runtime. */
+        NAMES
     }
 
     public final Group group;
@@ -111,6 +113,18 @@ public final class Hook {
         h.add(call(Group.AD_ID, Kind.VIRTUAL_CALL,
                 "Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;",
                 "getId", STR, "adIdGetId"));
+        h.add(call(Group.NAMES, Kind.STATIC_CALL, "Landroid/net/Uri;", "parse",
+                "Landroid/net/Uri;", "uriParse", STR));
+        h.add(call(Group.NAMES, Kind.VIRTUAL_CALL, "Landroid/net/Uri$Builder;", "authority",
+                "Landroid/net/Uri$Builder;", "uriBuilderAuthority", STR));
+        String cpc = "Landroid/content/ContentProviderClient;";
+        h.add(call(Group.NAMES, Kind.VIRTUAL_CALL, CR, "acquireContentProviderClient", cpc,
+                "crAcquireClient", STR));
+        h.add(call(Group.NAMES, Kind.VIRTUAL_CALL, CR,
+                "acquireUnstableContentProviderClient", cpc, "crAcquireUnstableClient", STR));
+        h.add(call(Group.NAMES, Kind.VIRTUAL_CALL, "Landroid/content/pm/PackageManager;",
+                "resolveContentProvider", "Landroid/content/pm/ProviderInfo;",
+                "pmResolveContentProvider", STR, "I"));
         ALL = Collections.unmodifiableList(h);
     }
 

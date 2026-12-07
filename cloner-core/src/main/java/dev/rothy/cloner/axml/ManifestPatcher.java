@@ -77,6 +77,8 @@ public final class ManifestPatcher {
          * ({@code @string/...}); rename them in {@code resources.arsc}.
          */
         public final Set<Integer> authorityResources = new TreeSet<>();
+        /** Literal provider authorities that were renamed, old to new. */
+        public final Map<String, String> authorities = new LinkedHashMap<>();
 
         Result(byte[] manifest, String oldPackage, Map<String, String> renames,
                 List<String> log) {
@@ -147,6 +149,7 @@ public final class ManifestPatcher {
         List<String> log = new ArrayList<>();
         Map<String, String> renames = new LinkedHashMap<>();
         Set<Integer> authorityRefs = new TreeSet<>();
+        Map<String, String> authorities = new LinkedHashMap<>();
 
         Element root = els.get(0);
         if (!"manifest".equals(doc.nameOf(root))) {
@@ -200,7 +203,8 @@ public final class ManifestPatcher {
                 renameScoped(doc, e, ATTR_PROCESS, "process", oldPkg, newPackage, log);
             }
             if ("provider".equals(tag)) {
-                renameAuthorities(doc, e, oldPkg, newPackage, renames, log, authorityRefs);
+                renameAuthorities(doc, e, oldPkg, newPackage, authorities, log, authorityRefs);
+                renames.putAll(authorities);
             }
             if ("instrumentation".equals(tag)) {
                 Attribute t = doc.find(e, ATTR_TARGET_PACKAGE, "targetPackage");
@@ -234,6 +238,7 @@ public final class ManifestPatcher {
         }
         Result result = new Result(doc.toBytes(), oldPkg, renames, log);
         result.authorityResources.addAll(authorityRefs);
+        result.authorities.putAll(authorities);
         return result;
     }
 

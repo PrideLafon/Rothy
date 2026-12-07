@@ -3,6 +3,7 @@ package dev.rothy.cloner;
 import dev.rothy.cloner.axml.ManifestPatcher;
 import dev.rothy.cloner.axml.ResourceTable;
 import dev.rothy.cloner.dex.DexPatcher;
+import dev.rothy.cloner.dex.Hook;
 import dev.rothy.cloner.dex.RuntimeDex;
 import dev.rothy.cloner.sign.ApkSigning;
 import dev.rothy.cloner.sign.SigningKey;
@@ -15,6 +16,7 @@ import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -58,6 +60,11 @@ public final class ApkCloner {
         public SigningKey key;
         /** Inject the crash catcher, which reports crashes to the Rothy app. */
         public boolean crashReporter = true;
+        /**
+         * Translate provider names the app builds while it runs. Off for a
+         * "safe" clone, which keeps code changes to the minimum.
+         */
+        public boolean translateNames = true;
         /** Dex files patched in parallel; 0 means one per CPU core. */
         public int threads;
     }
@@ -74,6 +81,8 @@ public final class ApkCloner {
 
     private final Consumer<String> progress;
     private final Set<Integer> authorityResources = new HashSet<>();
+    /** Every provider authority the clone renamed, old to new. */
+    private final Map<String, String> authorities = new LinkedHashMap<>();
 
     /**
      * Creates a cloner.
@@ -167,6 +176,7 @@ public final class ApkCloner {
         result.newPackage = req.newPackage;
         Map<String, String> renames = new LinkedHashMap<>();
         authorityResources.clear();
+        authorities.clear();
         result.oldPackage = packageOf(base);
         // Authorities and permissions are renamed in the base manifest; the
         // splits and all code then use the same rename table.
@@ -189,6 +199,7 @@ public final class ApkCloner {
                     req.newPackage, req.label, isBase, req.crashReporter);
             renames.putAll(mr.renames);
             authorityResources.addAll(mr.authorityResources);
+            authorities.putAll(mr.authorities);
             if (isBase) {
                 result.manifestLog.addAll(mr.log);
             }
@@ -197,9 +208,12 @@ public final class ApkCloner {
             patchResourceAuthorities(zip, result.oldPackage, req.newPackage, renames,
                     replaced, result);
             patchDexes(zip, req, renames, replaced, result);
-            if (isBase && (!req.spoof.isEmpty() || req.crashReporter)) {
+            if (isBase && needsRuntime(req)) {
                 int next = nextDexIndex(zip);
-                replaced.put("classes" + next + ".dex", RuntimeDex.build(cfgValues(req.spoof)));
+                Map<String, Object> cfg = cfgValues(req.spoof);
+                cfg.put("AUTHORITIES", hookGroups(req).contains(Hook.Group.NAMES)
+                        ? authorityTable() : null);
+                replaced.put("classes" + next + ".dex", RuntimeDex.build(cfg));
                 result.manifestLog.add("added Rothy runtime as classes" + next + ".dex");
             }
             writeZip(zip, replaced, unsigned);
@@ -241,6 +255,7 @@ public final class ApkCloner {
         if (any) {
             replaced.put("resources.arsc", table.toBytes());
             renames.putAll(changed);
+            authorities.putAll(changed);
             changed.forEach((k, v) -> result.manifestLog.add(
                     "authority (resource): " + k + " -> " + v));
         }
@@ -255,7 +270,7 @@ public final class ApkCloner {
                 dexes.add(entry);
             }
         }
-        if (dexes.isEmpty() || (req.spoof.isEmpty() && renames.isEmpty())) {
+        if (dexes.isEmpty() || (hookGroups(req).isEmpty() && renames.isEmpty())) {
             return;
         }
         int cpus = req.threads > 0 ? req.threads
@@ -268,7 +283,7 @@ public final class ApkCloner {
                 byte[] in = readEntry(zip, entry);
                 jobs.add(pool.submit(() -> {
                     DexJob job = new DexJob();
-                    job.patcher = new DexPatcher(req.spoof.groups(), renames);
+                    job.patcher = new DexPatcher(hookGroups(req), renames);
                     try {
                         byte[] out = job.patcher.patch(in);
                         job.output = out == in ? null : out;
@@ -318,6 +333,29 @@ public final class ApkCloner {
     }
 
     /** Maps the config to the runtime's Cfg constants (all fields present). */
+    private Set<Hook.Group> hookGroups(Request req) {
+        Set<Hook.Group> g = EnumSet.noneOf(Hook.Group.class);
+        g.addAll(req.spoof.groups());
+        if (req.translateNames && !authorities.isEmpty()) {
+            g.add(Hook.Group.NAMES);
+        }
+        return g;
+    }
+
+    private boolean needsRuntime(Request req) {
+        return req.crashReporter || !hookGroups(req).isEmpty();
+    }
+
+    private String authorityTable() {
+        StringBuilder sb = new StringBuilder();
+        authorities.forEach((k, v) -> {
+            if (!k.equals(v)) {
+                sb.append(k).append('=').append(v).append('\n');
+            }
+        });
+        return sb.toString();
+    }
+
     static Map<String, Object> cfgValues(SpoofConfig c) {
         Map<String, Object> m = new LinkedHashMap<>();
         for (Field f : SpoofConfig.fields()) {
@@ -327,6 +365,7 @@ public final class ApkCloner {
                 throw new IllegalStateException(e);
             }
         }
+        m.put("AUTHORITIES", null);
         return m;
     }
 

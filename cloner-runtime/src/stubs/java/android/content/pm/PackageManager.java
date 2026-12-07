@@ -8,4 +8,6 @@ public abstract class PackageManager {
 
     public abstract PackageInfo getPackageInfo(String packageName, int flags)
             throws NameNotFoundException;
+
+    public abstract ProviderInfo resolveContentProvider(String authority, int flags);
 }

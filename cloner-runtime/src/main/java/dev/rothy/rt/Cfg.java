@@ -32,6 +32,8 @@ public final class Cfg {
     public static boolean LOCATION;
     public static double LATITUDE;
     public static double LONGITUDE;
+    /** Renamed provider authorities, one {@code old=new} per line. */
+    public static String AUTHORITIES;
 
     private Cfg() {
     }

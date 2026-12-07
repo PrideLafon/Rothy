@@ -156,6 +156,20 @@ class SpoofRuntimeTest {
     }
 
     @Test
+    void runtimeBuiltAuthoritiesAreTranslated() throws Exception {
+        Map<String, String> renames = Map.of("com.example.files", "com.example.clone1.files");
+        DexPatcher patcher = new DexPatcher(EnumSet.of(Hook.Group.NAMES), renames);
+        Map<String, Object> cfg = ApkCloner.cfgValues(new SpoofConfig());
+        cfg.put("AUTHORITIES", "com.example.files=com.example.clone1.files\n");
+        Class<?> p = load("names", patcher.patch(probeDex), RuntimeDex.build(cfg));
+        assertEquals("content://com.example.clone1.files/docs/2",
+                call(p, "runtimeUri", "com.example"));
+        assertEquals("content://com.example.clone1.files", call(p, "builtUri", "com.example"));
+        assertEquals("content://com.example.other/x", call(p, "otherAppUri", "com.example"));
+        assertEquals("content://com.example.clone1.files/docs/1", call(p, "providerUri"));
+    }
+
+    @Test
     void onlyEnabledGroupsAreHooked() throws Exception {
         SpoofConfig cfg = new SpoofConfig();
         cfg.androidId = "fedcba9876543210";

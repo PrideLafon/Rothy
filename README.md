@@ -119,6 +119,7 @@ rothy clone <base.apk> [split.apk...] [options]
   --random-identity      random Android ID, serial, MACs, ad ID, device model
   --reset-identity       ignore the saved identity
   --no-crash-reporter    don't add the crash catcher
+  --safe                 fewest changes: no spoofing, no runtime renaming
   --android-id HEX|random
   --device PRESET        pixel8, galaxy-s24, tecno-camon20, ... (rothy presets)
   --model / --manufacturer / --brand / --fingerprint TEXT
@@ -214,7 +215,9 @@ backup, uninstall the old clones and make new ones.
 
 <details>
 <summary><b>A clone keeps crashing. What do I do?</b></summary>
-Clones carry a small crash catcher. When one crashes, the stack trace shows up
+First try a <b>Safe clone</b> (a switch on the clone screen, or <code>--safe</code>).
+It keeps changes to the minimum: no fake identity. If the safe clone works,
+spoofing is the cause, so please say so when you report it. Clones carry a small crash catcher. When one crashes, the stack trace shows up
 in Rothy under <b>⋮ → Crash reports</b>, with a button that opens a ready-filled
 GitHub issue. Nothing is sent anywhere unless you tap it. Some apps refuse to
 run when re-signed (banking apps, some games and social apps check their
@@ -230,6 +233,8 @@ signature); Rothy does not bypass those checks.
 - [x] Emulator device tests on Android 10 and 14
 - [x] Crash reports from clones
 - [x] Encrypted backup of the signing key and identities
+- [x] Provider names the app builds while it runs are renamed too
+- [x] Safe clone mode for troubleshooting
 - [ ] Coloured badge on clone icons
 - [ ] Install through Shizuku (no confirmation dialogs)
 - [ ] Per-clone storage redirection for shared-storage folders

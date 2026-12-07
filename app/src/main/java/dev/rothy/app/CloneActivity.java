@@ -66,6 +66,7 @@ public class CloneActivity extends Activity {
     private EditText lng;
     private CheckBox resetIdentity;
     private Switch crashReporter;
+    private Switch safeClone;
     private Button cloneButton;
     private ProgressBar progress;
     private TextView log;
@@ -101,6 +102,9 @@ public class CloneActivity extends Activity {
         lng = findViewById(R.id.lng);
         resetIdentity = findViewById(R.id.reset_identity);
         crashReporter = findViewById(R.id.crash_reporter);
+        safeClone = findViewById(R.id.safe_clone);
+        safeClone.setOnCheckedChangeListener((b, on) -> findViewById(R.id.identity_block)
+                .setVisibility(on ? View.GONE : View.VISIBLE));
         cloneButton = findViewById(R.id.clone);
         progress = findViewById(R.id.progress);
         log = findViewById(R.id.log);
@@ -286,18 +290,19 @@ public class CloneActivity extends Activity {
         String pkg = clonePackage();
         SpoofConfig cfg;
         try {
-            cfg = buildIdentity(pkg);
+            cfg = safeClone.isChecked() ? new SpoofConfig() : buildIdentity(pkg);
         } catch (IllegalArgumentException e) {
             Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
         String cloneLabel = label.getText().toString().trim();
         boolean reportCrashes = crashReporter.isChecked();
+        boolean safe = safeClone.isChecked();
         setBusy(true);
         log.setText("");
         worker.execute(() -> {
             try {
-                runClone(pkg, cloneLabel.isEmpty() ? null : cloneLabel, cfg, reportCrashes);
+                runClone(pkg, cloneLabel.isEmpty() ? null : cloneLabel, cfg, reportCrashes, safe);
             } catch (Throwable t) {
                 append("FAILED: " + t);
                 main.post(() -> setBusy(false));
@@ -306,7 +311,7 @@ public class CloneActivity extends Activity {
     }
 
     private void runClone(String pkg, String cloneLabel, SpoofConfig cfg,
-            boolean reportCrashes) throws Exception {
+            boolean reportCrashes, boolean safe) throws Exception {
         File out = new File(getCacheDir(), "clones");
         deleteTree(out);
         ApkCloner.Request req = new ApkCloner.Request();
@@ -321,6 +326,7 @@ public class CloneActivity extends Activity {
         req.label = cloneLabel;
         req.spoof = cfg;
         req.crashReporter = reportCrashes;
+        req.translateNames = !safe;
         req.threads = 2; // keep memory use reasonable on phones
         append("Signing key...");
         req.key = SigningKey.loadOrCreate(Storage.keystore(this), Storage.KEY_PASSWORD);

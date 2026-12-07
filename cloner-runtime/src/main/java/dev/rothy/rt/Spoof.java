@@ -1,13 +1,19 @@
 package dev.rothy.rt;
 
 import android.bluetooth.BluetoothAdapter;
+import android.content.ContentProviderClient;
 import android.content.ContentResolver;
+import android.content.pm.PackageManager;
+import android.content.pm.ProviderInfo;
+import android.net.Uri;
 import android.location.Location;
 import android.net.wifi.WifiInfo;
 import android.os.Build;
 import android.provider.Settings;
 import java.net.NetworkInterface;
 import java.net.SocketException;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Replacement targets for the call sites the cloner rewrites.
@@ -19,6 +25,79 @@ import java.net.SocketException;
  */
 public final class Spoof {
     private Spoof() {
+    }
+
+    // ---- Provider names ---------------------------------------------------
+    //
+    // The cloner renames the app's provider authorities everywhere it can see
+    // them. Names the app assembles while it runs ("com.app" + ".provider")
+    // are caught here instead. Only authorities the clone actually renamed
+    // are translated, so other apps' providers stay reachable.
+
+    private static Map<String, String> authorities;
+
+    static String authority(String a) {
+        if (a == null || Cfg.AUTHORITIES == null) {
+            return a;
+        }
+        Map<String, String> m = authorities;
+        if (m == null) {
+            m = new HashMap<>();
+            for (String line : Cfg.AUTHORITIES.split("\n")) {
+                int eq = line.indexOf('=');
+                if (eq > 0) {
+                    m.put(line.substring(0, eq), line.substring(eq + 1));
+                }
+            }
+            authorities = m;
+        }
+        String r = m.get(a);
+        return r != null ? r : a;
+    }
+
+    /** Rewrites the authority of a {@code content://} URI string. */
+    static String contentUri(String s) {
+        if (s == null || Cfg.AUTHORITIES == null || !s.startsWith("content://")) {
+            return s;
+        }
+        int end = s.length();
+        for (int i = 10; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '/' || c == '?' || c == '#') {
+                end = i;
+                break;
+            }
+        }
+        String a = s.substring(10, end);
+        String n = authority(a);
+        return n.equals(a) ? s : "content://" + n + s.substring(end);
+    }
+
+    /** Replaces {@code Uri.parse}. */
+    public static Uri uriParse(String s) {
+        return Uri.parse(contentUri(s));
+    }
+
+    /** Replaces {@code Uri.Builder.authority}. */
+    public static Uri.Builder uriBuilderAuthority(Uri.Builder b, String a) {
+        return b.authority(authority(a));
+    }
+
+    /** Replaces {@code ContentResolver.acquireContentProviderClient(String)}. */
+    public static ContentProviderClient crAcquireClient(ContentResolver cr, String name) {
+        return cr.acquireContentProviderClient(authority(name));
+    }
+
+    /** Replaces {@code ContentResolver.acquireUnstableContentProviderClient(String)}. */
+    public static ContentProviderClient crAcquireUnstableClient(ContentResolver cr,
+            String name) {
+        return cr.acquireUnstableContentProviderClient(authority(name));
+    }
+
+    /** Replaces {@code PackageManager.resolveContentProvider}. */
+    public static ProviderInfo pmResolveContentProvider(PackageManager pm, String name,
+            int flags) {
+        return pm.resolveContentProvider(authority(name), flags);
     }
 
     // ---- Settings ---------------------------------------------------------

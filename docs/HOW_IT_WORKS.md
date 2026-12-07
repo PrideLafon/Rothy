@@ -78,6 +78,19 @@ dexlib2's `MutableMethodImplementation`. Hard-coded provider authorities
 (`"com.app.files"`, `"content://com.app.files/..."`) are replaced in
 `const-string` instructions so they match the renamed manifest.
 
+Some apps take an authority from a string resource
+(`android:authorities="@string/provider_authority"`) and read the same
+resource in code. Rothy renames that string in `resources.arsc`, so the
+manifest and the code agree. Others assemble the name while running
+(`"com.app" + ".provider"`), which no build-time rename can see. For those,
+`Uri.parse`, `Uri.Builder.authority`,
+`ContentResolver.acquire(Unstable)ContentProviderClient` and
+`PackageManager.resolveContentProvider` go through the runtime, which swaps
+in the clone's name. Only authorities the clone itself renamed are
+translated, so other apps' providers stay reachable. A **safe clone**
+(`--safe`) skips this and all spoofing, which helps tell cloning problems
+from spoofing problems.
+
 Only the hook groups a clone needs are applied. A clone that only spoofs
 its Android ID leaves every `Build.*` read untouched.
 
@@ -92,6 +105,7 @@ its Android ID leaves every `Build.*` read untouched.
 | `BluetoothAdapter.getAddress/getName` | `btGetAddress`, `btGetName` |
 | `Location.getLatitude/getLongitude` | `locGetLatitude`, `locGetLongitude` |
 | `AdvertisingIdClient.Info.getId` (Play services) | `adIdGetId` |
+| `Uri.parse`, `Uri.Builder.authority`, `acquire(Unstable)ContentProviderClient`, `resolveContentProvider` | `uriParse`, `uriBuilderAuthority`, `crAcquire*Client`, `pmResolveContentProvider` |
 
 ## 3. The runtime and per-clone config
 

@@ -42,6 +42,10 @@ public class ProbeActivity extends Activity {
             r.put("providerStatic", owner("content://dev.rothy.probe.data/ping"));
             // Authority built at runtime from the package name.
             r.put("providerDynamic", owner("content://" + getPackageName() + ".data/ping"));
+            // Built at runtime from the class's package, which the clone keeps:
+            // only the runtime translation can fix this one.
+            r.put("providerRuntime", owner("content://"
+                    + ProbeActivity.class.getPackage().getName() + ".data/ping"));
             // Authority from a string resource, shared with the manifest.
             r.put("providerResource",
                     owner("content://" + getString(R.string.res_authority) + "/ping"));

@@ -70,82 +70,103 @@
             android:layout_height="wrap_content"
             android:inputType="textCapWords" />
 
-        <TextView
-            style="@style/Section"
-            android:text="@string/section_identity" />
-
         <Switch
-            android:id="@+id/own_identity"
+            android:id="@+id/safe_clone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="@string/own_identity" />
+            android:layout_marginTop="16dp"
+            android:text="@string/safe_clone" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/own_identity_help"
+            android:text="@string/safe_clone_help"
             android:textColor="@color/muted"
             android:textSize="12sp" />
 
-        <TextView
-            style="@style/Label"
-            android:text="@string/device_profile" />
-
-        <Spinner
-            android:id="@+id/preset"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            style="@style/Label"
-            android:text="@string/android_id" />
-
-        <EditText
-            android:id="@+id/android_id"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:digits="0123456789abcdefABCDEF"
-            android:fontFamily="monospace"
-            android:inputType="text"
-            android:maxLength="16" />
-
-        <Switch
-            android:id="@+id/fake_location"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/fake_location" />
-
         <LinearLayout
-            android:id="@+id/location_row"
+            android:id="@+id/identity_block"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Section"
+                android:text="@string/section_identity" />
+
+            <Switch
+                android:id="@+id/own_identity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="@string/own_identity" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/own_identity_help"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+
+            <TextView
+                style="@style/Label"
+                android:text="@string/device_profile" />
+
+            <Spinner
+                android:id="@+id/preset"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                style="@style/Label"
+                android:text="@string/android_id" />
 
             <EditText
-                android:id="@+id/lat"
-                android:layout_width="0dp"
+                android:id="@+id/android_id"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:hint="@string/latitude"
-                android:inputType="numberDecimal|numberSigned" />
+                android:digits="0123456789abcdefABCDEF"
+                android:fontFamily="monospace"
+                android:inputType="text"
+                android:maxLength="16" />
 
-            <EditText
-                android:id="@+id/lng"
-                android:layout_width="0dp"
+            <Switch
+                android:id="@+id/fake_location"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:hint="@string/longitude"
-                android:inputType="numberDecimal|numberSigned" />
+                android:layout_marginTop="12dp"
+                android:text="@string/fake_location" />
+
+            <LinearLayout
+                android:id="@+id/location_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/lat"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="@string/latitude"
+                    android:inputType="numberDecimal|numberSigned" />
+
+                <EditText
+                    android:id="@+id/lng"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="@string/longitude"
+                    android:inputType="numberDecimal|numberSigned" />
+            </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/reset_identity"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/new_identity" />
         </LinearLayout>
-
-        <CheckBox
-            android:id="@+id/reset_identity"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/new_identity" />
 
         <Switch
             android:id="@+id/crash_reporter"

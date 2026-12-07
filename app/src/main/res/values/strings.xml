@@ -46,4 +46,6 @@
     <string name="restore_replace_title">Replace signing key?</string>
     <string name="restore_replace_message">This backup has a different signing key from the one Rothy is using now. Clones made with the current key can\'t be updated after this. Clones made with the backup\'s key can.</string>
     <string name="restore_done">Restored: signing key + %d identities</string>
+    <string name="safe_clone">Safe clone</string>
+    <string name="safe_clone_help">Fewest changes: no fake identity and no extra code changes. If an app crashes as a normal clone but works as a safe clone, the cause is spoofing. Please report that.</string>
 </resources>

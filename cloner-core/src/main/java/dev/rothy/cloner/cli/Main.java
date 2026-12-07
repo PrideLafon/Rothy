@@ -133,7 +133,10 @@ public final class Main {
             if (o.label != null) {
                 req.label = o.count > 1 ? o.label + " " + number : o.label;
             }
-            req.spoof = identityFor(o, req.newPackage, rnd);
+            // A safe clone only renames the package: no spoofing, no runtime
+            // name translation. It tells cloning problems from spoofing ones.
+            req.spoof = o.safe ? new SpoofConfig() : identityFor(o, req.newPackage, rnd);
+            req.translateNames = !o.safe;
 
             OUT.println("Clone #" + number + " -> " + req.newPackage);
             ApkCloner.Result r = cloner.clone(req);
@@ -209,6 +212,7 @@ public final class Main {
         boolean randomIdentity;
         boolean resetIdentity;
         boolean crashReporter = true;
+        boolean safe;
         String preset;
         final SpoofConfig spoof = new SpoofConfig();
 
@@ -225,6 +229,7 @@ public final class Main {
                     case "--random-identity": o.randomIdentity = true; continue;
                     case "--reset-identity": o.resetIdentity = true; continue;
                     case "--no-crash-reporter": o.crashReporter = false; continue;
+                    case "--safe": o.safe = true; continue;
                     default: break;
                 }
                 if (i + 1 >= args.length) {
@@ -281,6 +286,9 @@ public final class Main {
                     default:
                         throw new IllegalArgumentException("unknown option " + a);
                 }
+            }
+            if (o.safe && (o.randomIdentity || o.preset != null || !o.spoof.isEmpty())) {
+                throw new IllegalArgumentException("--safe cannot be combined with identity options");
             }
             return o;
         }
@@ -353,6 +361,8 @@ public final class Main {
             "  --random-identity      fill everything not given with random values",
             "                         (Android ID, serial, MACs, ad ID, device model)",
             "  --reset-identity       ignore the saved identity",
+            "  --safe                 fewest changes: no spoofing, no runtime renaming",
+            "                         (use it to check whether spoofing breaks an app)",
             "  --android-id HEX|random",
             "  --device PRESET        device model profile (see: presets)",
             "  --model / --manufacturer / --brand / --fingerprint TEXT",

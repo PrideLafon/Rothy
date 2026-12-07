@@ -100,7 +100,7 @@ def probe(pkg, crash=False, attempts=3):
 
 def test_probe(work, key):
     out = os.path.join(work, "probe")
-    for p in (PROBE, PROBE + ".clone1", PROBE + ".clone2"):
+    for p in (PROBE, PROBE + ".clone1", PROBE + ".clone2", PROBE + ".clone3"):
         adb("uninstall", p, check=False)
 
     r = install(PROBE_APK)
@@ -114,15 +114,21 @@ def test_probe(work, key):
     r = install(os.path.join(out, PROBE + ".clone2.apk"))
     record("clone 2 installs next to both", "Success" in r, r.strip()[-200:])
 
+    clone([PROBE_APK], out, "-n", "3", "--keystore", key, "--safe")
+    r = install(os.path.join(out, PROBE + ".clone3.apk"))
+    record("safe clone installs next to the others", "Success" in r, r.strip()[-200:])
+
     orig = probe(PROBE)
     c1 = probe(PROBE + ".clone1")
     c2 = probe(PROBE + ".clone2")
+    c3 = probe(PROBE + ".clone3")
     print("original:", orig, "\nclone1:  ", c1, "\nclone2:  ", c2, flush=True)
 
     record("original sees the real Android ID", orig["androidId"] != SPOOF_ID,
            orig["androidId"])
     expect("original sees its own provider", orig["providerStatic"], PROBE)
     expect("original sees its resource-named provider", orig["providerResource"], PROBE)
+    expect("original sees its runtime-named provider", orig["providerRuntime"], PROBE)
     expect("original sees the real location", orig["lat"], 1.5)
 
     expect("clone 1 Android ID is spoofed", c1["androidId"], SPOOF_ID)
@@ -134,12 +140,18 @@ def test_probe(work, key):
            c1["providerStatic"], PROBE + ".clone1")
     expect("clone 1 runtime-built provider points at the clone",
            c1["providerDynamic"], PROBE + ".clone1")
+    expect("clone 1 provider name built at runtime points at the clone",
+           c1["providerRuntime"], PROBE + ".clone1")
     expect("clone 1 resource-named provider points at the clone",
            c1["providerResource"], PROBE + ".clone1")
 
     record("clone 2 has a different Android ID from clone 1",
            c2["androidId"] not in (SPOOF_ID, orig["androidId"]), c2["androidId"])
     expect("clone 2 provider points at clone 2", c2["providerStatic"], PROBE + ".clone2")
+    expect("safe clone sees the real Android ID", c3["androidId"], orig["androidId"])
+    expect("safe clone sees the real model", c3["model"], orig["model"])
+    expect("safe clone provider points at the safe clone",
+           c3["providerStatic"], PROBE + ".clone3")
 
     # Re-clone clone 1 (as after an app update) and install over it.
     before = probe(PROBE + ".clone1")["launches"]
