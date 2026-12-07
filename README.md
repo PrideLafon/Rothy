@@ -7,6 +7,7 @@
   <a href="https://github.com/PrideLafon/Rothy/releases/latest"><img src="https://img.shields.io/github/v/release/PrideLafon/Rothy?color=5B3FD9&label=download&include_prereleases" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 8.0+">
   <img src="https://img.shields.io/badge/root-not%20needed-FFB938" alt="No root needed">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   <a href="https://github.com/PrideLafon/Rothy/stargazers"><img src="https://img.shields.io/github/stars/PrideLafon/Rothy?style=flat&color=FFB938" alt="Stars"></a>
 </p>
 
@@ -229,6 +230,10 @@ privacy from apps that fingerprint your device. Cloning an app may break its
 terms of service, and using fake identities to commit fraud or evade bans is
 on you. Rothy deliberately does **not** bypass signature checks, Play
 Integrity or other anti-tamper protections.
+
+## 📄 License
+
+Rothy is released under the [MIT License](LICENSE).
 
 ---
 
