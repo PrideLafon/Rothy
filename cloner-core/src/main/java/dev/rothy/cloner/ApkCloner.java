@@ -67,6 +67,12 @@ public final class ApkCloner {
          */
         public boolean translateNames = true;
         /**
+         * Turn off Android backup for the clone. Otherwise a clone that is
+         * uninstalled and made again under the same name gets the old
+         * clone's data, logins included, restored from backup.
+         */
+        public boolean noBackup = true;
+        /**
          * Background color for the clone's adaptive icon as 0xAARRGGBB, so
          * clones look different on the home screen; null keeps the icon.
          */
@@ -203,7 +209,7 @@ public final class ApkCloner {
         try (ZipFile zip = new ZipFile(apk)) {
             ManifestPatcher.Result mr = ManifestPatcher.patch(readManifest(zip),
                     req.newPackage, req.label, isBase,
-                    req.crashReporter || req.spoof.needsStartup());
+                    req.crashReporter || req.spoof.needsStartup(), req.noBackup);
             renames.putAll(mr.renames);
             authorityResources.addAll(mr.authorityResources);
             authorities.putAll(mr.authorities);

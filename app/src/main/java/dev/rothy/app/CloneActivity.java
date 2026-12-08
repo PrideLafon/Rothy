@@ -108,6 +108,7 @@ public class CloneActivity extends Activity {
         resetIdentity = findViewById(R.id.reset_identity);
         crashReporter = findViewById(R.id.crash_reporter);
         safeClone = findViewById(R.id.safe_clone);
+        resetIdentity.setOnCheckedChangeListener((b, on) -> fillIdentityForm());
         colorIcon = findViewById(R.id.color_icon);
         language = findViewById(R.id.language);
         timeZone = findViewById(R.id.time_zone);
@@ -182,8 +183,11 @@ public class CloneActivity extends Activity {
     }
 
     private int firstFreeNumber() {
+        // Skip numbers that were used before, even if that clone is gone:
+        // a new package name is a completely fresh app.
         int n = 1;
-        while (isInstalled(ApkCloner.clonePackage(app.packageName, n))) {
+        while (isInstalled(ApkCloner.clonePackage(app.packageName, n))
+                || Storage.cloneFile(this, ApkCloner.clonePackage(app.packageName, n)).isFile()) {
             n++;
         }
         return n;
@@ -208,7 +212,16 @@ public class CloneActivity extends Activity {
         }
         safeClone.setChecked(Boolean.parseBoolean(settings.getProperty("safe")));
         colorIcon.setChecked(!"false".equals(settings.getProperty("iconColor")));
-        SpoofConfig saved = loadIdentity(pkg);
+        // A clone that was uninstalled gets a new identity by default, so the
+        // app's servers see a new phone. Untick to bring the old one back.
+        resetIdentity.setChecked(!exists && !settings.isEmpty());
+        fillIdentityForm();
+    }
+
+    /** Shows the saved identity in the form, or an empty form if it is ignored. */
+    private void fillIdentityForm() {
+        String pkg = clonePackage();
+        SpoofConfig saved = resetIdentity.isChecked() ? null : loadIdentity(pkg);
         androidId.setText(saved != null && saved.androidId != null ? saved.androidId : "");
         preset.setSelection(PRESET_RANDOM);
         if (saved != null && saved.model != null) {

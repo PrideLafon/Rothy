@@ -137,6 +137,7 @@ public final class Main {
             // name translation. It tells cloning problems from spoofing ones.
             req.spoof = o.safe ? new SpoofConfig() : identityFor(o, req.newPackage, rnd);
             req.translateNames = !o.safe;
+            req.noBackup = !o.allowBackup;
             req.iconColor = "none".equals(o.iconColor) ? null
                     : "auto".equals(o.iconColor) ? ApkCloner.iconColorFor(number)
                     : (int) (0xFF000000L | Long.parseLong(o.iconColor.substring(1), 16));
@@ -216,6 +217,7 @@ public final class Main {
         boolean resetIdentity;
         boolean crashReporter = true;
         boolean safe;
+        boolean allowBackup;
         String iconColor = "auto";
         String preset;
         final SpoofConfig spoof = new SpoofConfig();
@@ -234,6 +236,7 @@ public final class Main {
                     case "--reset-identity": o.resetIdentity = true; continue;
                     case "--no-crash-reporter": o.crashReporter = false; continue;
                     case "--safe": o.safe = true; continue;
+                    case "--allow-backup": o.allowBackup = true; continue;
                     default: break;
                 }
                 if (i + 1 >= args.length) {
@@ -367,6 +370,8 @@ public final class Main {
             "  -l, --label TEXT       launcher name (number appended with --count)",
             "  --keystore FILE        signing keystore (default ~/.rothy/clones.p12)",
             "  --keystore-pass PASS   keystore password (default: rothy)",
+            "  --allow-backup         keep the app's Android backup setting (by default",
+            "                         it is off, so a re-made clone starts empty)",
             "  --no-crash-reporter    don't send the clone's crashes to the Rothy app",
             "",
             "Identity (each clone remembers its identity in OUT/<pkg>.identity.properties):",

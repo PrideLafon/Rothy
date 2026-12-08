@@ -250,6 +250,13 @@ public final class AxmlDocument {
         return a;
     }
 
+    /** Makes an existing attribute a boolean literal. */
+    public void setBoolean(Attribute a, boolean value) {
+        a.rawValue = -1;
+        a.type = TYPE_INT_BOOLEAN;
+        a.data = value ? -1 : 0;
+    }
+
     /** Makes an attribute a color literal, e.g. a drawable that is a plain color. */
     public void setColor(Attribute a, int argb) {
         a.rawValue = -1;

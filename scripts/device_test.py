@@ -152,6 +152,13 @@ def test_probe(work, key):
     record("clone 2 has a different Android ID from clone 1",
            c2["androidId"] not in (SPOOF_ID, orig["androidId"]), c2["androidId"])
     expect("clone 2 provider points at clone 2", c2["providerStatic"], PROBE + ".clone2")
+    def backup_allowed(pkg):
+        flags = adb("shell", "dumpsys", "package", pkg, check=False)
+        return "ALLOW_BACKUP" in flags
+    record("original keeps Android backup", backup_allowed(PROBE))
+    record("clone has Android backup off (a re-made clone starts empty)",
+           not backup_allowed(PROBE + ".clone1"))
+
     # Android 13+ applies the per-app language asynchronously on first start,
     # so read it again after a restart.
     c2 = probe(PROBE + ".clone2")

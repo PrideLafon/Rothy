@@ -121,6 +121,7 @@ rothy clone <base.apk> [split.apk...] [options]
   --random-identity      random Android ID, serial, MACs, ad ID, device model
   --reset-identity       ignore the saved identity
   --no-crash-reporter    don't add the crash catcher
+  --allow-backup         keep Android backup on (off by default, see FAQ)
   --icon-color C         auto (a colour per clone), none or #RRGGBB
   --safe                 fewest changes: no spoofing, no runtime renaming
   --android-id HEX|random
@@ -216,6 +217,17 @@ Back up before that happens: <b>⋮ → Back up key &amp; identities</b> saves t
 key and every clone's identity in one password-encrypted file (AES-256-GCM).
 Restore it in a fresh Rothy install and your clones update as before. Without a
 backup, uninstall the old clones and make new ones.
+</details>
+
+<details>
+<summary><b>How do I get a completely fresh clone?</b></summary>
+Make a new clone: Rothy picks a clone number that was never used, so the app
+is brand new to Android and to the app's servers. If you re-make a number you
+uninstalled, Rothy gives it a new identity by default (untick <b>Forget saved
+identity</b> to bring the old one back). Clones also have Android backup turned
+off, so a re-made clone never gets the old clone's data or logins restored.
+Some apps keep you signed in on their servers or through your Google account;
+use the app's own <b>Log out</b> before uninstalling to end that.
 </details>
 
 <details>

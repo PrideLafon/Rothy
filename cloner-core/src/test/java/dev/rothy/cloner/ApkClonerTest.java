@@ -218,6 +218,32 @@ class ApkClonerTest {
     }
 
     @Test
+    void backupIsTurnedOffSoARemadeCloneStartsEmpty() throws Exception {
+        assumeTrue(!fixtures().isEmpty(), "no fixtures");
+        for (File apk : fixtures()) {
+            try (ZipFile zip = new ZipFile(apk)) {
+                byte[] m = ApkCloner.readManifest(zip);
+                String pkg = ManifestPatcher.packageName(m) + ".clone9";
+                AxmlDocument doc = AxmlDocument.parse(
+                        ManifestPatcher.patch(m, pkg, null, true, false, true).manifest);
+                AxmlDocument.Element app = doc.elements().stream()
+                        .filter(e -> "application".equals(doc.nameOf(e))).findFirst().get();
+                int[] ids = {0x01010280, 0x0101059a};
+                String[] names = {"allowBackup", "hasFragileUserData"};
+                for (int i = 0; i < ids.length; i++) {
+                    int id = ids[i];
+                    AxmlDocument.Attribute a = doc.find(app, id, names[i]);
+                    assertNotNull(a, apk.getName() + " attr " + Integer.toHexString(id));
+                    assertEquals(AxmlDocument.TYPE_INT_BOOLEAN, a.type());
+                    assertEquals(0, a.data());
+                }
+                // Parses as a whole and keeps the package.
+                assertEquals(pkg, ManifestPatcher.packageName(doc.toBytes()));
+            }
+        }
+    }
+
+    @Test
     void crashCatcherIsRegisteredInTheManifest() throws Exception {
         assumeTrue(!fixtures().isEmpty(), "no fixtures");
         for (File apk : fixtures()) {

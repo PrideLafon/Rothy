@@ -59,6 +59,8 @@ public final class ManifestPatcher {
     /** Package of the Rothy app, which receives crash reports. */
     public static final String ROTHY_PACKAGE = "dev.rothy.app";
 
+    static final int ATTR_ALLOW_BACKUP = 0x01010280;
+    static final int ATTR_HAS_FRAGILE_USER_DATA = 0x0101059a;
     static final int ATTR_ICON = 0x01010002;
     static final int ATTR_ROUND_ICON = 0x0101052c;
 
@@ -148,6 +150,18 @@ public final class ManifestPatcher {
      */
     public static Result patch(byte[] manifest, String newPackage, String label,
             boolean isBase, boolean crashCatcher) {
+        return patch(manifest, newPackage, label, isBase, crashCatcher, false);
+    }
+
+    /**
+     * Patches a manifest.
+     *
+     * @param noBackup turn off Android backup and "keep app data" for the
+     *     clone, so a clone reinstalled under the same name starts empty
+     *     instead of getting the old clone's data (and logins) back
+     */
+    public static Result patch(byte[] manifest, String newPackage, String label,
+            boolean isBase, boolean crashCatcher, boolean noBackup) {
         AxmlDocument doc = AxmlDocument.parse(manifest);
         List<Element> els = doc.elements();
         int[] parents = doc.parents();
@@ -241,6 +255,15 @@ public final class ManifestPatcher {
         if (crashCatcher && isBase) {
             addCrashCatcher(doc, root, newPackage, log);
         }
+        if (noBackup && isBase) {
+            for (Element e : els) {
+                if ("application".equals(doc.nameOf(e))) {
+                    setBoolean(doc, e, ATTR_ALLOW_BACKUP, "allowBackup", false);
+                    setBoolean(doc, e, ATTR_HAS_FRAGILE_USER_DATA, "hasFragileUserData", false);
+                    log.add("backup off: a reinstalled clone starts empty");
+                }
+            }
+        }
         Result result = new Result(doc.toBytes(), oldPkg, renames, log);
         result.authorityResources.addAll(authorityRefs);
         result.authorities.putAll(authorities);
@@ -262,6 +285,16 @@ public final class ManifestPatcher {
      * Rothy app in {@code <queries>} so the clone may send reports to it on
      * Android 11 and later.
      */
+    private static void setBoolean(AxmlDocument doc, Element e, int resId, String name,
+            boolean value) {
+        Attribute a = doc.find(e, resId, name);
+        if (a != null) {
+            doc.setBoolean(a, value);
+        } else {
+            doc.addAndroidBoolean(e, resId, name, value);
+        }
+    }
+
     private static void addCrashCatcher(AxmlDocument doc, Element root, String newPkg,
             List<String> log) {
         Element app = null;
