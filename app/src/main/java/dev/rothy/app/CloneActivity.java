@@ -51,6 +51,9 @@ public class CloneActivity extends Activity {
     private static final String ACTION_INSTALL_STATUS = "dev.rothy.cloner.INSTALL_STATUS";
     /** Spinner positions before and after the presets. */
     private static final int PRESET_RANDOM = 0;
+    /** Saved state keys, so the identity choice survives a screen recreation. */
+    private static final String STATE_RESET_IDENTITY = "resetIdentity";
+    private static final String STATE_RESET_CHOSEN = "resetIdentityChosen";
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -67,6 +70,10 @@ public class CloneActivity extends Activity {
     private EditText lat;
     private EditText lng;
     private CheckBox resetIdentity;
+    /** True once the user ticks or unticks "Forget saved identity" by hand. */
+    private boolean resetIdentityChosen;
+    /** Guards the checkbox while the code sets it, so it is not a user choice. */
+    private boolean updatingResetIdentity;
     private Switch crashReporter;
     private Switch safeClone;
     private Switch colorIcon;
@@ -108,7 +115,13 @@ public class CloneActivity extends Activity {
         resetIdentity = findViewById(R.id.reset_identity);
         crashReporter = findViewById(R.id.crash_reporter);
         safeClone = findViewById(R.id.safe_clone);
-        resetIdentity.setOnCheckedChangeListener((b, on) -> fillIdentityForm());
+        resetIdentity.setOnCheckedChangeListener((b, on) -> {
+            if (updatingResetIdentity) {
+                return;
+            }
+            resetIdentityChosen = true;
+            fillIdentityForm();
+        });
         colorIcon = findViewById(R.id.color_icon);
         language = findViewById(R.id.language);
         timeZone = findViewById(R.id.time_zone);
@@ -157,6 +170,24 @@ public class CloneActivity extends Activity {
     protected void onDestroy() {
         worker.shutdownNow();
         super.onDestroy();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        // Keep "Forget saved identity" through a rotation or a screen recreation.
+        state.putBoolean(STATE_RESET_IDENTITY, resetIdentity.isChecked());
+        state.putBoolean(STATE_RESET_CHOSEN, resetIdentityChosen);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(Bundle state) {
+        super.onRestoreInstanceState(state);
+        resetIdentityChosen = state.getBoolean(STATE_RESET_CHOSEN);
+        updatingResetIdentity = true;
+        resetIdentity.setChecked(state.getBoolean(STATE_RESET_IDENTITY));
+        updatingResetIdentity = false;
+        fillIdentityForm();
     }
 
     // ---- form ---------------------------------------------------------------------
@@ -214,7 +245,13 @@ public class CloneActivity extends Activity {
         colorIcon.setChecked(!"false".equals(settings.getProperty("iconColor")));
         // A clone that was uninstalled gets a new identity by default, so the
         // app's servers see a new phone. Untick to bring the old one back.
-        resetIdentity.setChecked(!exists && !settings.isEmpty());
+        // Never undo a choice the user made by hand: changing the clone number
+        // after ticking the box must not bring the old identity back.
+        updatingResetIdentity = true;
+        if (!resetIdentityChosen) {
+            resetIdentity.setChecked(!exists && !settings.isEmpty());
+        }
+        updatingResetIdentity = false;
         fillIdentityForm();
     }
 
@@ -431,6 +468,9 @@ public class CloneActivity extends Activity {
                     finish();
                     return;
                 }
+                // The new identity is saved: show it again and drop the
+                // one-off "forget" choice.
+                resetIdentityChosen = false;
                 onNumberChanged();
                 break;
             default:
