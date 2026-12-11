@@ -7,13 +7,13 @@
     <string name="clone_label">Nom sur l\'écran d\'accueil</string>
     <string name="section_identity">Identité</string>
     <string name="own_identity">Donner à ce clone sa propre identité d\'appareil</string>
-    <string name="own_identity_help">Android ID, numéro de série, adresses MAC et ID publicitaire aléatoires. Enregistrés, donc les mises à jour gardent la même identité.</string>
+    <string name="own_identity_help">Android ID, numéro de série, adresses MAC et ID publicitaire aléatoires. Enregistrés, donc une mise à jour garde la même identité. Chaque nouveau clone en reçoit une nouvelle.</string>
     <string name="device_profile">Modèle d\'appareil</string>
     <string name="android_id">Android ID (16 chiffres hexadécimaux, vide = garder/aléatoire)</string>
     <string name="fake_location">Position fixe</string>
     <string name="latitude">Latitude</string>
     <string name="longitude">Longitude</string>
-    <string name="new_identity">Oublier l\'identité enregistrée</string>
+    <string name="new_identity">Nouvelle identité (pas l\'enregistrée)</string>
     <string name="forget_failed">Impossible d\'effacer l\'identité enregistrée. Réessayez.</string>
     <string name="clone_button">Cloner et installer</string>
     <string name="allow_install">Autorisez Rothy à installer des applis, puis touchez à nouveau Cloner.</string>

@@ -8,13 +8,13 @@
     <string name="clone_label">Name on home screen</string>
     <string name="section_identity">Identity</string>
     <string name="own_identity">Give this clone its own device identity</string>
-    <string name="own_identity_help">Random Android ID, serial, MAC addresses and ad ID. Saved, so updates keep the same identity.</string>
+    <string name="own_identity_help">Random Android ID, serial, MAC addresses and ad ID. Saved, so an update keeps the same identity. Every new clone gets a new one.</string>
     <string name="device_profile">Device model</string>
     <string name="android_id">Android ID (16 hex digits, blank = keep/random)</string>
     <string name="fake_location">Fixed location</string>
     <string name="latitude">Latitude</string>
     <string name="longitude">Longitude</string>
-    <string name="new_identity">Forget saved identity</string>
+    <string name="new_identity">Use a new identity (not the saved one)</string>
     <string name="forget_failed">Could not delete the saved identity. Try again.</string>
     <string name="clone_button">Clone &amp; install</string>
     <string name="allow_install">Allow Rothy to install apps, then tap Clone again.</string>

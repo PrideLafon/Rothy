@@ -221,11 +221,12 @@ public class CloneActivity extends Activity {
     }
 
     private int firstFreeNumber() {
-        // Skip numbers that were used before, even if that clone is gone:
-        // a new package name is a completely fresh app.
+        // A number is only taken while its clone is installed. An uninstalled
+        // clone gives its number back, so the count never grows forever.
+        // The old identity of that number stays on disk, but a new clone gets
+        // a new identity unless the user asks for the old one.
         int n = 1;
-        while (isInstalled(ApkCloner.clonePackage(app.packageName, n))
-                || Storage.cloneFile(this, ApkCloner.clonePackage(app.packageName, n)).isFile()) {
+        while (isInstalled(ApkCloner.clonePackage(app.packageName, n))) {
             n++;
         }
         return n;
@@ -236,7 +237,10 @@ public class CloneActivity extends Activity {
         String pkg = clonePackage();
         boolean exists = isInstalled(pkg);
         targetPkg.setText(exists ? getString(R.string.will_update, pkg) : pkg);
-        String newAuto = appLabel + " " + cloneNumber();
+        // Every copy keeps the plain app name on the home screen. The coloured
+        // icon and the clone list tell copies apart. A number here would reach
+        // "Chat 87" after a while, which looks wrong.
+        String newAuto = appLabel;
         if (label.getText().toString().equals(autoLabel)) {
             label.setText(newAuto);
         }

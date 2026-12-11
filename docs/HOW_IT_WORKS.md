@@ -33,7 +33,7 @@ then makes the clone installable next to the original:
 | `taskAffinity`, global `process` names follow the package | Keeps clones in their own tasks and processes. |
 | `sharedUserId` removed | Clones cannot share a user ID with anything. |
 | `<queries>` left alone | It describes *other* apps. |
-| Label replaced (app + launcher activities) | "Chat 2" on the home screen. |
+| Label replaced (app + launcher activities) | Every copy keeps the app's own name. The coloured icon tells copies apart. The number only lives in the package name (`com.app.clone2`). |
 
 Attributes are matched by their **Android resource ID** (for example
 `0x01010003` for `android:name`), not their text, so manifests with
