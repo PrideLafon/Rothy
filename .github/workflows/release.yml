@@ -21,11 +21,15 @@ jobs:
       VERSION: ${{ github.event.inputs.version || github.ref_name }}
     steps:
       - name: Check the version
+        id: version
         run: |
-          if ! [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Version must look like v1.2.3, got '$VERSION'"
+          # Accept 1.2.3 and v1.2.3, and always use v1.2.3 from here on.
+          v="${VERSION#v}"
+          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must look like 1.2.3 or v1.2.3, got '$VERSION'"
             exit 1
           fi
+          echo "value=v$v" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
 
@@ -76,7 +80,7 @@ jobs:
           ROTHY_KEYSTORE_PASSWORD: ${{ secrets.ROTHY_KEYSTORE_PASSWORD }}
           ROTHY_KEY_ALIAS: ${{ secrets.ROTHY_KEY_ALIAS }}
           ROTHY_KEY_PASSWORD: ${{ secrets.ROTHY_KEY_PASSWORD }}
-          ROTHY_VERSION: ${{ env.VERSION }}
+          ROTHY_VERSION: ${{ steps.version.outputs.value }}
         run: |
           ./gradlew :app:assembleRelease :cloner-core:fatJar
           mkdir dist
@@ -87,7 +91,7 @@ jobs:
         with:
           # From "Run workflow" the tag doesn't exist yet: it is created here,
           # on the commit that was built.
-          tag_name: ${{ env.VERSION }}
+          tag_name: ${{ steps.version.outputs.value }}
           target_commitish: ${{ steps.bump.outputs.sha }}
           files: dist/*
           generate_release_notes: true

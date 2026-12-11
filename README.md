@@ -92,6 +92,9 @@ No telemetry, no network access.
 3. Choose a clone number, a name and an identity (or keep the random one).
 4. Tap **Clone & install**. The first time, Android asks you to allow Rothy to install apps.
 
+Want the newest build from `main` instead? Every push builds one automatically:
+[download `Rothy-latest.apk`](https://github.com/PrideLafon/Rothy/releases/download/latest-build/Rothy-latest.apk).
+
 To **update a clone**, tap it in Rothy's list (it has a `CLONE` badge). Rothy
 rebuilds it from the current original with the same identity and key, and
 its data is kept.
