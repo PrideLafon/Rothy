@@ -43,6 +43,21 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # Android only installs a build when its version code is higher than the
+      # installed one. Releases are base * 100000, so build N is base * 100000 + N:
+      # always above the last build, always below the next release.
+      - name: Set the build version
+        id: build
+        run: |
+          base=$(grep -oP '^ *versionCode \K[0-9]+' app/build.gradle)
+          name=$(grep -oP '^ *versionName "\K[^"]+' app/build.gradle)
+          n="${{ github.run_number }}"
+          code=$((base * 100000 + n))
+          sed -i -E "s/^( *versionCode ).*/\1$code/; s/^( *versionName ).*/\1\"$name-build$n\"/" app/build.gradle
+          grep -E 'versionCode|versionName' app/build.gradle
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name-build$n" >> "$GITHUB_OUTPUT"
+
       - name: Build the APK
         env:
           ROTHY_KEYSTORE_PASSWORD: ${{ secrets.ROTHY_KEYSTORE_PASSWORD }}
@@ -68,11 +83,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-build
-          name: Latest build
+          name: Latest build (build ${{ github.run_number }})
           prerelease: true
           files: dist/Rothy-latest.apk
           body: |
             Newest build of Rothy from `main`. This is a test build, not a release.
 
+            - **Build id:** ${{ github.run_number }}
+            - **Version:** ${{ steps.build.outputs.name }}
+            - **Version code:** ${{ steps.build.outputs.code }}
+            - **Commit:** ${{ github.sha }}
+
             Download **Rothy-latest.apk** and install it on your phone.
-            Commit: ${{ github.sha }}
+            Each build has a higher version, so it installs as an update.

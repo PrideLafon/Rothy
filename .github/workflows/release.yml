@@ -82,6 +82,12 @@ jobs:
           ROTHY_KEY_PASSWORD: ${{ secrets.ROTHY_KEY_PASSWORD }}
           ROTHY_VERSION: ${{ steps.version.outputs.value }}
         run: |
+          # The file keeps the readable code (10003), F-Droid reads it.
+          # Android needs a code above every test build, so scale it here:
+          # release = base * 100000, test build = base * 100000 + run number.
+          base=$(grep -oP '^ *versionCode \K[0-9]+' app/build.gradle)
+          sed -i -E "s/^( *versionCode ).*/\1$((base * 100000))/" app/build.gradle
+          grep -E 'versionCode|versionName' app/build.gradle
           ./gradlew :app:assembleRelease :cloner-core:fatJar
           mkdir dist
           cp app/build/outputs/apk/release/app-release.apk "dist/Rothy-$ROTHY_VERSION.apk"

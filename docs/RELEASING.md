@@ -26,6 +26,26 @@ installed app. Create the key once, keep it safe, and never commit it.
    | `ROTHY_KEY_ALIAS` | `rothy` |
    | `ROTHY_KEY_PASSWORD` | the key password |
 
+## Test builds
+
+Every push to `main` runs **Build APK**. It puts a signed APK on the
+`latest-build` release, with one fixed link:
+
+https://github.com/PrideLafon/Rothy/releases/download/latest-build/Rothy-latest.apk
+
+The release page shows the build id (the GitHub run number), the version and
+the commit. Each build has a higher version code, so Android installs it as an
+update. The codes are:
+
+| Build | Version code |
+|---|---|
+| Release 1.0.2 | `10002 * 100000` = 1,000,200,000 |
+| Test build 27 on 1.0.2 | `10002 * 100000 + 27` = 1,000,200,027 |
+| Next release 1.0.3 | `10003 * 100000` = 1,000,300,000 |
+
+`app/build.gradle` keeps the short code (10002): F-Droid reads it. CI adds
+the scale before it builds.
+
 ## Publishing a release
 
 From the GitHub website or app: open the **Actions** tab, pick **Release**,
