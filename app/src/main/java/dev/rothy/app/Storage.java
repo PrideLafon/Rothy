@@ -44,6 +44,12 @@ final class Storage {
         return p;
     }
 
+    /** Deletes a clone's saved settings, so new values must be made. */
+    static boolean deleteClone(Context ctx, String pkg) {
+        File f = cloneFile(ctx, pkg);
+        return !f.exists() || f.delete();
+    }
+
     static void saveClone(Context ctx, String pkg, Properties p) throws IOException {
         File f = cloneFile(ctx, pkg);
         File dir = f.getParentFile();

@@ -15,6 +15,7 @@
     <string name="latitude">Latitude</string>
     <string name="longitude">Longitude</string>
     <string name="new_identity">Forget saved identity</string>
+    <string name="forget_failed">Could not delete the saved identity. Try again.</string>
     <string name="clone_button">Clone &amp; install</string>
     <string name="allow_install">Allow Rothy to install apps, then tap Clone again.</string>
     <string name="installed">Clone installed</string>
