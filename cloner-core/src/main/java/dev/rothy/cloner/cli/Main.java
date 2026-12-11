@@ -174,6 +174,11 @@ public final class Main {
                 cfg.toProperties().store(out, "Identity of clone " + pkg
                         + " - reused on re-clone so the app sees the same device");
             }
+        } else if (file.isFile()) {
+            // --reset-identity with no new values: really forget the old one,
+            // so a later clone does not bring it back.
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
         }
         return cfg;
     }
