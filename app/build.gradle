@@ -12,8 +12,8 @@ android {
         targetSdk 35
         // Written by the Release workflow (major*10000 + minor*100 + patch).
         // F-Droid reads these two lines to find new versions.
-        versionCode 10002
-        versionName "1.0.2"
+        versionCode 10003
+        versionName "1.0.3"
     }
 
     // Release builds must always use the same key, or users cannot update.
