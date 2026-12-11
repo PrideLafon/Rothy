@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_hint">Rechercher une appli</string>
+    <string name="suggested_for_you">Suggestions pour vous</string>
+    <string name="all_apps">Toutes les applis</string>
     <string name="show_system">Applis système</string>
     <string name="clone_badge">CLONE</string>
     <string name="clone_number">Numéro du clone</string>

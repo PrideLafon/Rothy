@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">Rothy</string>
     <string name="search_hint">Search apps</string>
+    <string name="suggested_for_you">Suggested for you</string>
+    <string name="all_apps">All apps</string>
     <string name="show_system">System apps</string>
     <string name="clone_badge">CLONE</string>
     <string name="clone_number">Clone number</string>

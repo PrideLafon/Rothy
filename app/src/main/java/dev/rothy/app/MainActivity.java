@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Properties;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
@@ -46,6 +47,9 @@ public class MainActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<AppEntry> all = new ArrayList<>();
     private final List<AppEntry> shown = new ArrayList<>();
+    private final List<AppEntry> suggested = new ArrayList<>();
+    /** Pick counts of the apps, to suggest the most used ones first. */
+    private Properties usage = new Properties();
     private AppAdapter adapter;
     private EditText search;
     private CheckBox showSystem;
@@ -78,7 +82,12 @@ public class MainActivity extends Activity {
         ListView list = findViewById(R.id.apps);
         adapter = new AppAdapter();
         list.setAdapter(adapter);
-        list.setOnItemClickListener((parent, view, position, id) -> open(shown.get(position)));
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            AppEntry e = adapter.appAt(position);
+            if (e != null) {
+                open(e);
+            }
+        });
         list.setOnItemLongClickListener((parent, view, position, id) -> {
             AppEntry e = shown.get(position);
             if (!e.clone) {
@@ -191,7 +200,9 @@ public class MainActivity extends Activity {
                 int c = a.label.compareToIgnoreCase(b.label);
                 return c != 0 ? c : a.pkg.compareTo(b.pkg);
             });
+            Properties history = Storage.loadUsage(this);
             main.post(() -> {
+                usage = history;
                 all.clear();
                 all.addAll(apps);
                 loading.setVisibility(View.GONE);
@@ -202,22 +213,54 @@ public class MainActivity extends Activity {
 
     private void applyFilter() {
         String q = search.getText().toString().trim().toLowerCase(Locale.ROOT);
-        shown.clear();
+        List<AppEntry> matched = new ArrayList<>();
         for (AppEntry e : all) {
             if (e.system && !showSystem.isChecked()) {
                 continue;
             }
             if (q.isEmpty() || e.label.toLowerCase(Locale.ROOT).contains(q)
                     || e.pkg.contains(q)) {
-                shown.add(e);
+                matched.add(e);
             }
         }
+        shown.clear();
+        suggested.clear();
+        if (q.isEmpty()) {
+            // No search: show the apps the user picks most, then the rest.
+            for (AppEntry e : matched) {
+                if (!e.clone && score(e.pkg) > 0) {
+                    suggested.add(e);
+                }
+            }
+            Collections.sort(suggested, (a, b) -> {
+                int c = Integer.compare(score(b.pkg), score(a.pkg));
+                return c != 0 ? c : a.label.compareToIgnoreCase(b.label);
+            });
+            matched.removeAll(suggested);
+        }
+        shown.addAll(suggested);
+        shown.addAll(matched);
         adapter.notifyDataSetChanged();
+    }
+
+    /** Higher for apps picked often and recently; 0 if never picked. */
+    private int score(String pkg) {
+        int count = Storage.pickCount(usage, pkg);
+        if (count == 0) {
+            return 0;
+        }
+        long day = 24L * 60 * 60 * 1000;
+        long age = System.currentTimeMillis() - Storage.lastPick(usage, pkg);
+        int recent = age < 7 * day ? 6 : age < 30 * day ? 3 : 0;
+        return count * 2 + recent;
     }
 
     private void open(AppEntry e) {
         Intent i = new Intent(this, CloneActivity.class);
         Matcher m = CLONE_PKG.matcher(e.pkg);
+        if (!m.matches()) {
+            Storage.recordPick(this, e.pkg);
+        }
         if (m.matches()) {
             // Cloning a clone would nest names; update the clone from its
             // original instead (same number = same identity and data).
@@ -236,14 +279,49 @@ public class MainActivity extends Activity {
     }
 
     private final class AppAdapter extends BaseAdapter {
+        private static final int TYPE_HEADER = 0;
+        private static final int TYPE_APP = 1;
+
+        /** Section titles show only when there are suggestions. */
+        private boolean headers() {
+            return !suggested.isEmpty();
+        }
+
         @Override
         public int getCount() {
-            return shown.size();
+            return shown.size() + (headers() ? 2 : 0);
         }
 
         @Override
         public AppEntry getItem(int position) {
-            return shown.get(position);
+            return appAt(position);
+        }
+
+        /** The app at this row, or null for a section title. */
+        AppEntry appAt(int position) {
+            if (!headers()) {
+                return shown.get(position);
+            }
+            if (position == 0 || position == suggested.size() + 1) {
+                return null;
+            }
+            return shown.get(position < suggested.size() + 1
+                    ? position - 1 : position - 2);
+        }
+
+        @Override
+        public int getViewTypeCount() {
+            return 2;
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            return appAt(position) == null ? TYPE_HEADER : TYPE_APP;
+        }
+
+        @Override
+        public boolean isEnabled(int position) {
+            return appAt(position) != null;
         }
 
         @Override
@@ -253,11 +331,20 @@ public class MainActivity extends Activity {
 
         @Override
         public View getView(int position, View view, ViewGroup parent) {
+            AppEntry e = appAt(position);
+            if (e == null) {
+                if (view == null) {
+                    view = LayoutInflater.from(parent.getContext())
+                            .inflate(R.layout.item_header, parent, false);
+                }
+                ((TextView) view).setText(position == 0
+                        ? R.string.suggested_for_you : R.string.all_apps);
+                return view;
+            }
             if (view == null) {
                 view = LayoutInflater.from(parent.getContext())
                         .inflate(R.layout.item_app, parent, false);
             }
-            AppEntry e = getItem(position);
             ((ImageView) view.findViewById(R.id.icon)).setImageDrawable(e.icon);
             ((TextView) view.findViewById(R.id.label)).setText(e.label);
             ((TextView) view.findViewById(R.id.pkg)).setText(e.pkg);

@@ -30,6 +30,56 @@ final class Storage {
         return new File(identities(ctx), pkg + ".properties");
     }
 
+    /** Which apps the user picked, for the suggestions on the main screen. */
+    static File usageFile(Context ctx) {
+        return new File(ctx.getFilesDir(), "usage.properties");
+    }
+
+    /** Loads the pick history; empty if there is none. */
+    static Properties loadUsage(Context ctx) {
+        Properties p = new Properties();
+        File f = usageFile(ctx);
+        if (f.isFile()) {
+            try (InputStream in = new FileInputStream(f)) {
+                p.load(in);
+            } catch (IOException e) {
+                p.clear();
+            }
+        }
+        return p;
+    }
+
+    /** Counts one more pick of this app, with the time of the pick. */
+    static void recordPick(Context ctx, String pkg) {
+        Properties p = loadUsage(ctx);
+        p.setProperty("count." + pkg,
+                Long.toString(pickCount(p, pkg) + 1));
+        p.setProperty("last." + pkg, Long.toString(System.currentTimeMillis()));
+        try {
+            save(usageFile(ctx), p);
+        } catch (IOException ignored) {
+            // A lost suggestion is not worth stopping the user.
+        }
+    }
+
+    /** How many times this app was picked. */
+    static int pickCount(Properties p, String pkg) {
+        try {
+            return Integer.parseInt(p.getProperty("count." + pkg, "0"));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** When this app was last picked, in milliseconds; 0 if never. */
+    static long lastPick(Properties p, String pkg) {
+        try {
+            return Long.parseLong(p.getProperty("last." + pkg, "0"));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /** Loads a clone's saved settings; empty if there are none. */
     static Properties loadClone(Context ctx, String pkg) {
         Properties p = new Properties();
@@ -51,13 +101,16 @@ final class Storage {
     }
 
     static void saveClone(Context ctx, String pkg, Properties p) throws IOException {
-        File f = cloneFile(ctx, pkg);
+        save(cloneFile(ctx, pkg), p);
+    }
+
+    private static void save(File f, Properties p) throws IOException {
         File dir = f.getParentFile();
         if (!dir.isDirectory() && !dir.mkdirs()) {
             throw new IOException("Cannot create " + dir);
         }
         try (OutputStream out = new FileOutputStream(f)) {
-            p.store(out, "Clone " + pkg);
+            p.store(out, "Rothy");
         }
     }
 }
