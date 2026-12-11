@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/PrideLafon/Rothy/actions/workflows/build.yml"><img src="https://github.com/PrideLafon/Rothy/actions/workflows/build.yml/badge.svg" alt="Build"></a>
-  <a href="https://github.com/PrideLafon/Rothy/releases/latest"><img src="https://img.shields.io/github/v/release/PrideLafon/Rothy?color=5B3FD9&label=download&include_prereleases" alt="Latest release"></a>
+  <a href="https://github.com/PrideLafon/Rothy/releases/tag/latest-build"><img src="https://img.shields.io/badge/download-Rothy--latest.apk-5B3FD9" alt="Download the latest build"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 8.0+">
   <img src="https://img.shields.io/badge/root-not%20needed-FFB938" alt="No root needed">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
