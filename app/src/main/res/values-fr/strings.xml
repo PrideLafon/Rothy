@@ -14,6 +14,7 @@
     <string name="latitude">Latitude</string>
     <string name="longitude">Longitude</string>
     <string name="new_identity">Oublier l\'identité enregistrée</string>
+    <string name="forget_failed">Impossible d\'effacer l\'identité enregistrée. Réessayez.</string>
     <string name="clone_button">Cloner et installer</string>
     <string name="allow_install">Autorisez Rothy à installer des applis, puis touchez à nouveau Cloner.</string>
     <string name="installed">Clone installé</string>

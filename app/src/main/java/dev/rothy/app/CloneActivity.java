@@ -120,7 +120,14 @@ public class CloneActivity extends Activity {
                 return;
             }
             resetIdentityChosen = true;
-            fillIdentityForm();
+            if (on) {
+                // Delete the saved identity now, so this clone number can never
+                // get the old values back, even if the number does not change.
+                forgetSavedIdentity();
+                onNumberChanged();
+            } else {
+                fillIdentityForm();
+            }
         });
         colorIcon = findViewById(R.id.color_icon);
         language = findViewById(R.id.language);
@@ -253,6 +260,13 @@ public class CloneActivity extends Activity {
         }
         updatingResetIdentity = false;
         fillIdentityForm();
+    }
+
+    /** Deletes the saved identity and settings of this clone number. */
+    private void forgetSavedIdentity() {
+        if (!Storage.deleteClone(this, clonePackage())) {
+            Toast.makeText(this, R.string.forget_failed, Toast.LENGTH_LONG).show();
+        }
     }
 
     /** Shows the saved identity in the form, or an empty form if it is ignored. */
