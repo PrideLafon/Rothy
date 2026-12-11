@@ -84,10 +84,10 @@ jobs:
         with:
           tag_name: latest-build
           name: Latest build (build ${{ github.run_number }})
-          prerelease: true
+          prerelease: false
           files: dist/Rothy-latest.apk
           body: |
-            Newest build of Rothy from `main`. This is a test build, not a release.
+            Newest build of Rothy from `main`.
 
             - **Build id:** ${{ github.run_number }}
             - **Version:** ${{ steps.build.outputs.name }}
