@@ -248,6 +248,12 @@ public class CloneActivity extends Activity {
 
         Properties settings = Storage.loadClone(this, pkg);
         String savedLabel = settings.getProperty("label");
+        // Older versions saved names like "Chat 2". Drop that number, so an
+        // update of an old clone also gets the plain name. Real custom names
+        // are left alone.
+        if (savedLabel != null && savedLabel.equals(appLabel + " " + cloneNumber())) {
+            savedLabel = null;
+        }
         if (exists && savedLabel != null && label.getText().toString().equals(newAuto)) {
             label.setText(savedLabel);
             autoLabel = savedLabel;
